@@ -598,7 +598,7 @@ class LinuxMetricReader:
         )
 
 
-_CPU_LABEL = re.compile(r"cpu|package|core|tctl|tdie|soc", re.IGNORECASE)
+_CPU_LABEL = re.compile(r"cpu|package|pkg_temp|core|tctl|tdie|soc", re.IGNORECASE)
 _UNRELATED_LABEL = re.compile(
     r"gpu|nvme|drive|storage|ssd|battery|ambient|wifi",
     re.IGNORECASE,
@@ -891,8 +891,23 @@ class LinuxSystemMetricsProvider:
             value = raw_value / 1000.0 if abs(raw_value) > 200 else raw_value
             if not -20.0 <= value <= 150.0:
                 continue
-            score = 10 if _CPU_LABEL.search(label) else 0
-            candidates.append((-score, reading.source_order, value))
+            # Prefer die/package measurements over per-core and motherboard
+            # readings, regardless of hwmon enumeration order. An unrelated
+            # or unidentified temperature is not a CPU temperature fallback.
+            normalized = label.strip().lower()
+            if normalized == "tdie":
+                priority = 0
+            elif normalized == "tctl":
+                priority = 1
+            elif "package" in normalized or "pkg_temp" in normalized:
+                priority = 2
+            elif re.fullmatch(r"core(?:\s+\d+)?", normalized):
+                priority = 3
+            elif _CPU_LABEL.search(label):
+                priority = 4
+            else:
+                continue
+            candidates.append((priority, reading.source_order, value))
         if not candidates:
             return None
         return min(candidates)[2]

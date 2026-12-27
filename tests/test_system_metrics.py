@@ -584,3 +584,64 @@ def test_metric_provider_uses_no_commands_network_or_dynamic_imports() -> None:
         "importlib", "__import__", "eval(", "exec(",
     ):
         assert prohibited not in source
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_cpu_temperature_prefers_ryzen_die_over_board_and_other_sensors(reverse):
+    reader = FakeReader()
+    sources = [
+        ("CPUTIN", "41000", "nct6797"),
+        ("Tccd2", "40800", "k10temp"),
+        ("Tctl", "55100", "k10temp"),
+        ("Tccd1", "52500", "k10temp"),
+        ("temp1", "44000", "iwlwifi_1"),
+        ("TSI0_TEMP", "55600", "nct6797"),
+    ]
+    if reverse:
+        sources.reverse()
+    reader.thermal = tuple(
+        TemperatureReading(label, value, i, driver)
+        for i, (label, value, driver) in enumerate(sources)
+    )
+    metrics = provider(reader)
+    assert metrics.sample().value(MetricId.CPU_TEMPERATURE) == 55.1
+    reader.thermal += (TemperatureReading("Tdie", "45250", 99, "k10temp"),)
+    assert metrics.sample().value(MetricId.CPU_TEMPERATURE) == 45.25
+    reader.thermal = tuple(
+        TemperatureReading(r.label, "58375" if r.label == "Tctl" else r.value,
+                           r.source_order, r.source_type)
+        for r in reader.thermal if r.label != "Tdie"
+    )
+    assert metrics.sample().value(MetricId.CPU_TEMPERATURE) == 58.375
+
+
+def test_cpu_temperature_prefers_package_to_core_and_board():
+    readings = (
+        TemperatureReading("CPUTIN", "41000", 0, "nct6797"),
+        TemperatureReading("Core 0", "48000", 1, "coretemp"),
+        TemperatureReading("Package id 0", "52000", 2, "coretemp"),
+    )
+    assert LinuxSystemMetricsProvider._temperature(readings) == 52.0
+
+
+def test_cpu_temperature_falls_back_to_identified_valid_cpu_sensor():
+    readings = (
+        TemperatureReading("Tdie", "malformed", 0, "k10temp"),
+        TemperatureReading("Tctl", "200000", 1, "k10temp"),
+        TemperatureReading("CPUTIN", "41000", 2, "nct6797"),
+    )
+    assert LinuxSystemMetricsProvider._temperature(readings) == 41.0
+
+
+def test_cpu_temperature_does_not_misidentify_unknown_sensors():
+    reader = FakeReader()
+    reader.thermal = (
+        TemperatureReading("SYSTIN", "37000", 0, "nct6797"),
+        TemperatureReading("AUXTIN0", "41000", 1, "nct6797"),
+        TemperatureReading("temp1", "44000", 2, "iwlwifi_1"),
+        TemperatureReading("Composite", "52900", 3, "nvme"),
+    )
+    snapshot = provider(reader).sample()
+    assert snapshot.value(MetricId.CPU_TEMPERATURE) is None
+    assert snapshot.reasons[MetricId.CPU_TEMPERATURE] is MetricReason.UNSUPPORTED_SOURCE
+    assert snapshot.value(MetricId.STORAGE_TEMPERATURE) == 52.9

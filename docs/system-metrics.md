@@ -94,6 +94,12 @@ unit selector for non-temperature metrics. All six production fonts contain
 an explicit checked-in degree glyph; no glyph is scaled, stretched, generated,
 or antialiased.
 
+CPU temperature prefers valid `Tdie`, `Tctl`, package (including
+`x86_pkg_temp`), and core readings, in that order, over other CPU-labelled
+readings such as motherboard `CPUTIN`. Unidentified temperatures are not
+used as CPU fallbacks. Equal-priority readings retain deterministic source
+ordering.
+
 Generic GPU selection first prefers one DRM device marked as the primary VGA
 device, then one uniquely active device, then the sole discovered card. An
 otherwise ambiguous multi-GPU system reports sanitized unavailability. GPU
