@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local conversion of the three known Matrix900 layouts from NexLinq XML.
+"""Local conversion of the three known Matrix900 layouts from Windows preset XML.
 
 Reads user-owned unit.js strictly as JSON data, never executes it. No bundled
 vendor art, hardware access, installed configuration writes, or network use.

@@ -19,5 +19,14 @@ Direction buttons use the editor's existing values and labels. Quick colour
 swatches dispatch the same colour-input event as the existing picker. No new
 hardware commands, configuration fields, sensor sampling, or rendering changes
 are introduced. All controls continue to require Apply to change the display,
-and Save to persist the applied configuration. The visual organization is
-inspired by NexLinq, not a copy of proprietary Windows assets.
+and Save to persist the applied configuration.
+
+Expand the sections for motion, scale, background bars, appearance, or typography
+and alignment as needed. Temperature bounds use °C even when the text displays
+Fahrenheit. Percentage bounds use %.
+
+Use **Reset** beside a slider to restore that setting in the draft. Hover over
+the button to see its target. Geometry stays under manual control. **Reset
+widget…** asks before replacing the selected widget’s entire content and settings
+with its original defaults, including custom text or artwork. The region keeps
+its position, dimensions, background and effects.

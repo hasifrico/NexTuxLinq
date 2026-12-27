@@ -716,3 +716,11 @@ button.quick-swatch:focus-visible { outline: 2px solid white; outline-offset: 2p
 .editor-actionbar .message:empty { display: none; }
 .editor-actionbar .message { margin: .35rem 0 0; }
 @media (min-width: 800px) { .editor-actionbar { position: sticky; top: .35rem; z-index: 10; } }
+
+.widget-section { border-top: 1px solid #314758; min-width: 0; }
+.widget-section > summary { cursor: pointer; padding: .65rem 0; color: #c6d4df; font-weight: 600; }
+.widget-section > summary::marker { color: #65ded5; }
+.widget-section[open] { padding-bottom: .4rem; }
+.slider-heading { flex-wrap: wrap; align-items: center; }
+.slider-value { margin-left: auto; }
+button.slider-reset { font-size: .75rem; padding: .2rem .4rem; min-height: 1.6rem; color: #a8d6dd; background: transparent; }

@@ -2034,7 +2034,22 @@
       const metric = state.metadata.metric_definitions?.find(
         (definition) => definition.id === region?.widget.settings.metric,
       );
-      settingsUI?.sync(metric, `${state.draft.active_profile}:${region?.id}:${region?.widget.type}`);
+      const effect = regionEffectDefault("none");
+      settingsUI?.sync(metric, `${state.draft.active_profile}:${region?.id}:${region?.widget.type}`, {
+        ...state.defaults?.[region?.widget.type],
+        precision: metric?.default_precision,
+        minimum: metric?.default_minimum, maximum: metric?.default_maximum,
+        bar_minimum: metric?.default_minimum, bar_maximum: metric?.default_maximum,
+        "fl-brightness": "",
+        "fl-effect-speed": state.metadata.display_effect?.default_speed,
+        "fl-region-effect-speed": effect.speed,
+        "fl-region-effect-intensity": effect.intensity,
+      });
+      const reset = element("#fl-reset-widget");
+      if (reset) {
+        reset.hidden = !region || region.widget.type === "blank";
+        reset.disabled = state.submitting;
+      }
     }
 
     function renderPreview(framebufferBase64, label = "Draft") {
@@ -3090,6 +3105,15 @@
         updateSelectedRegion((region) => {
           region.background_color = elements.useBackground.checked
             ? remembered : null;
+        });
+      });
+      element("#fl-reset-widget")?.addEventListener("click", () => {
+        const region = selectedRegion();
+        if (!region || state.submitting || !windowObject.confirm(
+          "Reset this widget’s content and settings to defaults in the draft? Region position, size and effects will stay unchanged."
+        )) return;
+        updateSelectedRegion(target => {
+          target.widget = setRegionWidget(target, target.widget.type, state.defaults).widget;
         });
       });
       elements.widget.addEventListener("change", () => {

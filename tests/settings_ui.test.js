@@ -65,3 +65,33 @@ test("profile changes discard pending edits and disabled source stays disabled",
   source.value="1"; uiController.sync(null,"second"); range.dispatchEvent({type:"change"});assert.equal(source.value,"1");
   source.disabled=true; uiController.sync(null,"second");assert.equal(range.disabled,true);
 });
+
+test("metric units and reset targets follow the selected metric without editing the draft on sync", () => {
+  const {source,range,readout,uiController}=fixture("maximum","104.25");
+  const reset=readout.parent.children[2];
+  let edits=0;
+  source.addEventListener("input",()=>edits++);
+  uiController.sync({unit:"C"},"cpu",{maximum:110});
+  assert.equal(readout.textContent,"104.25 °C");
+  range.value="80";
+  range.dispatchEvent({type:"input"});
+  assert.equal(readout.textContent,"80 °C");
+  uiController.sync({unit:"%"},"gpu",{maximum:100});
+  assert.equal(readout.textContent,"104.25%");
+  assert.equal(edits,0);
+  reset.dispatchEvent({type:"click"});
+  assert.equal(source.value,"100");
+  assert.equal(edits,1);
+  uiController.sync({unit:"%"},"gpu",{maximum:100});
+  assert.equal(reset.disabled,true);
+});
+
+test("reset brightness restores keep current through the change handler", () => {
+  const {source,readout,uiController}=fixture("fl-brightness","60");
+  let changes=0;
+  source.addEventListener("change",()=>changes++);
+  uiController.sync(null,"profile",{"fl-brightness":""});
+  readout.parent.children[2].dispatchEvent({type:"click"});
+  assert.equal(source.value,"");
+  assert.equal(changes,1);
+});

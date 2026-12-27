@@ -43,7 +43,11 @@
   function sourceValue(key, value) {
     return key === "fl-brightness" && Number(value) === 0 ? "" : String(value);
   }
-  function valueLabel(key, value) {
+  function valueLabel(key, value, metric) {
+    if (rangeKeys.has(key) && value !== "" && metric?.unit) {
+      const unit = metric.unit === "C" ? "°C" : metric.unit;
+      return value + (unit === "%" ? "" : " ") + unit;
+    }
     if (key === "fl-brightness") return value === "" || Number(value) === 0 ? "Keep current" : `${value}%`;
     if (key === "character_spacing" && Number(value) === -1) return "Original";
     if (key === "fl-region-effect-intensity") return `${Math.round(Number(value) * 1000) / 10}%`;
@@ -56,7 +60,39 @@
     if (geometry[key] || key === "trailing_gap" || key === "character_spacing") return `${value} px`;
     return String(value);
   }
+  function groupSettings(root, doc) {
+    const groups = [
+      ["Motion", "speed direction initial_alignment trailing_gap", true],
+      ["Scale", "minimum maximum seconds_per_column", true],
+      ["Background bar", "background_bar bar_minimum bar_maximum bar_color", false],
+      ["Appearance", "color fill_color empty_color border_enabled border_color style", false],
+      ["Typography & alignment", "font character_spacing width_mode label_size horizontal_alignment vertical_alignment overflow", false],
+    ];
+    for (const grid of root.querySelectorAll("[data-widget-panel] > .inspector-grid")) {
+      const fields = Array.from(grid.children).map(field => {
+        const control = field.querySelector("[data-setting], [data-color-setting]");
+        return {field, key: control?.dataset.setting || control?.dataset.colorSetting};
+      });
+      for (const [name, keys, expanded] of groups) {
+        const matches = fields.filter(item => keys.split(" ").includes(item.key));
+        if (!matches.length) continue;
+        const section = doc.createElement("details");
+        section.className = "widget-section wide-field";
+        section.open = expanded;
+        const summary = doc.createElement("summary");
+        summary.textContent = keys.includes("font") && !grid.querySelector("[data-setting=font]")
+          ? "Alignment" : name;
+        const body = doc.createElement("div");
+        body.className = "inspector-grid";
+        body.append(...matches.map(item => item.field));
+        section.append(summary, body);
+        grid.append(section);
+      }
+    }
+  }
+
   function setup(root, doc) {
+    groupSettings(root, doc);
     const entries = [];
     const selectors = 'input[type="number"], select[data-setting="character_spacing"], #fl-brightness, input[data-region-field="x"], input[data-region-field="y"], input[data-region-field="width"], input[data-region-field="height"]';
     for (const [index, source] of Array.from(root.querySelectorAll(selectors)).entries()) {
@@ -89,6 +125,12 @@
       exact.textContent = labels[key] + " (exact)";
       exact.append(source);
       details.append(summary, exact);
+      const reset = doc.createElement("button");
+      reset.type = "button";
+      reset.className = "slider-reset";
+      reset.textContent = "Reset";
+      reset.hidden = true;
+      header.append(reset);
       field.append(header, range, details);
       previous.replaceWith(field);
       let pending = false;
@@ -96,14 +138,22 @@
       let lastContext = null;
       let lastMetric = null;
       const show = value => {
-        const text = valueLabel(key, value);
+        const text = valueLabel(key, value, lastMetric);
         readout.textContent = text;
         range.setAttribute("aria-valuetext", text);
         const span = Number(range.max) - Number(range.min);
         const progress = span > 0 ? (Number(range.value) - Number(range.min)) / span * 100 : 0;
         range.style.setProperty("--slider-progress", `${Math.max(0, Math.min(100, progress))}%`);
       };
-      const sync = (metric, context) => {
+      let baseline;
+      const sync = (metric, context, defaults = {}) => {
+        baseline = defaults[key] ?? source.dataset.default;
+        reset.hidden = baseline == null;
+        reset.disabled = source.disabled || String(baseline) === source.value;
+        if (!reset.hidden) {
+          reset.title = `Reset ${labels[key]} to ${valueLabel(key, String(baseline), metric)}`;
+          reset.setAttribute("aria-label", reset.title);
+        }
         const spec = sliderSpec(key, source, metric);
         lastMetric = metric;
         if (lastSource !== source.value || lastContext !== context) pending = false;
@@ -119,13 +169,20 @@
         }
       };
       range.addEventListener("input", () => { pending = true; show(sourceValue(key, range.value)); });
+      const commit = value => {
+        pending = false;
+        source.value = value;
+        const changeOnly = ["fl-brightness", "fl-region-effect-speed", "fl-region-effect-intensity"].includes(key);
+        source.dispatchEvent(new doc.defaultView.Event(changeOnly ? "change" : "input", {bubbles: true}));
+      };
+      reset.addEventListener("click", () => {
+        if (!source.disabled && baseline != null) commit(String(baseline));
+      });
       range.addEventListener("change", () => {
         if (!pending) return;
         pending = false;
         if (source.disabled || range.disabled) { sync(lastMetric, lastContext); return; }
-        source.value = sourceValue(key, range.value);
-        const changeOnly = ["fl-brightness", "fl-region-effect-speed", "fl-region-effect-intensity"].includes(key);
-        source.dispatchEvent(new doc.defaultView.Event(changeOnly ? "change" : "input", {bubbles: true}));
+        commit(sourceValue(key, range.value));
       });
       range.addEventListener("pointercancel", () => { pending = false; sync(lastMetric, lastContext); });
       entries.push({source, sync});
@@ -205,8 +262,8 @@
       control.append(palette);
       palettes.push({picker, buttons});
     }
-    return {sync(metric, context) {
-      for (const item of entries) item.sync(metric, context);
+    return {sync(metric, context, defaults) {
+      for (const item of entries) item.sync(metric, context, defaults);
       for (const refresh of directions) refresh();
       for (const {picker, buttons} of palettes) {
         for (const {button, color} of buttons) {
