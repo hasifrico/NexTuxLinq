@@ -2,11 +2,25 @@
 set -Eeuo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/scripts/installer/common.sh"
 NO_START=0
-usage() { printf '%s\n' 'Usage: ./update.sh [--dry-run] [--no-start] [--help]'; }
-for argument in "$@"; do case $argument in --dry-run) DRY_RUN=1;; --no-start) NO_START=1;; --help) usage; exit 0;; *) die "Unknown argument: $argument";; esac; done
+WITH_NVIDIA=auto
+usage() { printf '%s\n' 'Usage: ./update.sh [--dry-run] [--no-start] [--with-nvidia|--without-nvidia] [--help]'; }
+for argument in "$@"; do case $argument in --dry-run) DRY_RUN=1;; --no-start) NO_START=1;; --with-nvidia) WITH_NVIDIA=1;; --without-nvidia) WITH_NVIDIA=0;; --help) usage; exit 0;; *) die "Unknown argument: $argument";; esac; done
 init_environment; require_commands 0
 [[ -f $ROOT_METADATA && -L $CURRENT ]] || die "NexTuxLinq is not installed; run ./install.sh."
-if (( DRY_RUN )); then info "Would build and validate a new release, atomically switch current, and roll back on failed health validation."; exit 0; fi
+# Retain the active release's explicit opt-in. Older releases have no field.
+if [[ $WITH_NVIDIA == auto ]]; then
+    saved_nvidia=$(python3 "$METADATA_TOOL" get "$CURRENT/install-metadata.json" nvidia_enabled 2>/dev/null || true)
+    case $saved_nvidia in
+        True) WITH_NVIDIA=1;;
+        False|"") WITH_NVIDIA=0;;
+        *) die "Invalid NVIDIA preference in release metadata.";;
+    esac
+fi
+if (( DRY_RUN )); then
+    info "Would build and validate a new release, atomically switch current, and roll back on failed health validation."
+    if (( WITH_NVIDIA )); then info "Would install optional NVIDIA NVML bindings."; fi
+    exit 0
+fi
 was_active=0; was_enabled=0; was_recovery=0
 service_is_active && was_active=1 || true; service_is_enabled && was_enabled=1 || true
 recovery_is_enabled && was_recovery=1 || true

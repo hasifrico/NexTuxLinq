@@ -13,6 +13,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Callable, Mapping, Protocol
 
+from .nvidia_metrics import read_nvidia_metrics
+
 
 class MetricId(StrEnum):
     CPU_USAGE = "cpu_usage"
@@ -400,7 +402,7 @@ class GpuTelemetryReading:
 
 
 class LinuxMetricReader:
-    """Read only fixed procfs/sysfs metric interfaces."""
+    """Read fixed Linux metric interfaces and optional NVIDIA telemetry."""
 
     def __init__(
         self,
@@ -563,11 +565,35 @@ class LinuxMetricReader:
                         label, value.strip(), order, "gpu",
                     ))
                     order += 1
+        usage = self._safe_read(device / "gpu_busy_percent")
+        memory_total = self._safe_read(device / "mem_info_vram_total")
+        memory_used = self._safe_read(device / "mem_info_vram_used")
+        # Optional fallback only for the selected NVIDIA PCI device. Preserve
+        # present sysfs data, and never combine memory counters from two sources.
+        missing_memory = memory_total is None or memory_used is None
+        if ((usage is None or missing_memory or not readings)
+                and (self._safe_read(device / "vendor") or "").strip().lower() == "0x10de"
+                and (self._safe_read(device / "power" / "runtime_status") or "").strip()
+                not in {"suspended", "suspending"}):
+            try:
+                pci = device.resolve(strict=True).name
+            except (OSError, RuntimeError):
+                pci = ""
+            fallback = read_nvidia_metrics(
+                pci, usage=usage is None, memory=missing_memory,
+                temperature=not readings,
+            )
+            if usage is None:
+                usage = fallback.usage
+            if missing_memory and fallback.memory_total is not None and fallback.memory_used is not None:
+                memory_total, memory_used = fallback.memory_total, fallback.memory_used
+            if not readings and fallback.temperature is not None:
+                readings.append(TemperatureReading("gpu", fallback.temperature, 0, "gpu"))
         return GpuTelemetryReading(
             selection_reason=None,
-            usage=self._safe_read(device / "gpu_busy_percent"),
-            memory_total=self._safe_read(device / "mem_info_vram_total"),
-            memory_used=self._safe_read(device / "mem_info_vram_used"),
+            usage=usage,
+            memory_total=memory_total,
+            memory_used=memory_used,
             temperatures=tuple(readings),
         )
 

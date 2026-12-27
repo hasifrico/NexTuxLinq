@@ -12,6 +12,7 @@ UDEV_SOURCE="$SOURCE_ROOT/udev/70-nextuxlinq.rules"
 UDEV_DEST="/etc/udev/rules.d/70-nexlinq.rules"
 DRY_RUN=0
 TEST_MODE=0
+WITH_NVIDIA=0
 # Build directories are created below a fixed, project-owned base instead of an
 # arbitrary caller-provided TMPDIR, so the cleanup safety check always matches
 # the directory that was actually created.
@@ -75,6 +76,15 @@ release_id() { printf '%s-%s-%s\n' "$(date -u +%Y%m%dT%H%M%SZ)" "$(git -C "$SOUR
 source_commit() { git -C "$SOURCE_ROOT" rev-parse HEAD 2>/dev/null || printf unknown; }
 timestamp() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 
+wheel_install_target() {
+    local wheel=$1
+    if (( WITH_NVIDIA )); then
+        printf '%s[nvidia]' "$wheel"
+    else
+        printf '%s' "$wheel"
+    fi
+}
+
 build_release() {
     local identifier=$1 stage=$2 wheel_dir=$3 wheel version checksum commit now
     mkdir -p -- "$stage" "$wheel_dir"
@@ -98,7 +108,11 @@ build_release() {
         wheel=$(find "$wheel_dir" -maxdepth 1 -type f -name 'nextuxlinq-*.whl' -print -quit)
         [[ -n $wheel ]] || die "Wheel build did not produce NexTuxLinq."
         python3 -m venv "$stage/venv"
-        "$stage/venv/bin/python" -m pip install "$wheel"
+        "$stage/venv/bin/python" -m pip install "$(wheel_install_target "$wheel")"
+        if (( WITH_NVIDIA )); then
+            # Validate the Python dependency without initializing the GPU driver.
+            "$stage/venv/bin/python" -c 'import pynvml'
+        fi
         "$stage/venv/bin/python" -c 'import importlib.resources as r, nextuxlinq; assert r.files("nextuxlinq").joinpath("installer_assets/70-nextuxlinq.rules").is_file()'
         "$stage/venv/bin/nextuxlinqctl" --help >/dev/null
         "$stage/venv/bin/nextuxlinqd" --help >/dev/null
@@ -106,7 +120,7 @@ build_release() {
         checksum=$(sha256sum "$wheel" | awk '{print $1}')
     fi
     commit=$(source_commit); now=$(timestamp)
-    python3 "$METADATA_TOOL" release "$stage/install-metadata.json" "$identifier" "$version" "$commit" "$now" "$checksum"
+    python3 "$METADATA_TOOL" release "$stage/install-metadata.json" "$identifier" "$version" "$commit" "$now" "$checksum" "$WITH_NVIDIA"
 }
 
 atomic_link() {

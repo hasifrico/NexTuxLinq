@@ -187,7 +187,8 @@ draft and previewing never applies, saves, persists, or uploads a frame.
 
 Live telemetry includes CPU, memory, uptime, load, fixed-root storage, network
 rates, and generic kernel-exposed GPU, VRAM, and temperature data. The daemon
-reads procfs and sysfs directly and runs no vendor utility, no shell command,
+reads procfs and sysfs directly by default, with an experimental optional
+NVIDIA NVML extra for missing GPU metrics. It runs no vendor utility or shell command,
 no fan control, and **no OpenLinkHub query**. (The separate legacy developer
 command `nextuxlinqctl telemetry` is the only part of this project that talks
 to OpenLinkHub; see *Linux telemetry* below.) Sensor availability varies by

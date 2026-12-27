@@ -18,6 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+nvidia = ["nvidia-ml-py==13.620.70"]
 test = [
     "hatchling>=1.27,<2",
     "httpx>=0.28,<1",

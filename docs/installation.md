@@ -26,6 +26,15 @@ install the checked-in Matrix900 udev rule and reload udev. Use `--no-udev` to
 skip all sudo operations. `--no-enable`, `--no-start`, `--non-interactive`, and
 `--dry-run` are also available; see `./install.sh --help`.
 
+For optional read-only NVIDIA GPU telemetry, use `./install.sh --with-nvidia`
+on a fresh installation or `./update.sh --with-nvidia` on an existing one.
+The optional Python bindings are installed into the managed release only; no
+NVIDIA driver or system package is installed. The active release records the
+opt-in, so subsequent updates from a checkout supporting this option retain
+it. Use `./update.sh --without-nvidia` to disable it. Older installations
+without the preference default to the existing sysfs-only behavior. Failed
+updates retain the previous release and its dependency selection.
+
 The installer needs **network access**: it builds a wheel from this checkout
 and then installs the project's Python dependencies (FastAPI, Uvicorn,
 Pydantic, and Jinja2) from PyPI into a private virtual environment. No shell

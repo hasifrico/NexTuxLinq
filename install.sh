@@ -4,17 +4,18 @@ source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/scripts/installer
 
 NO_START=0; NO_ENABLE=0; NO_UDEV=0; NON_INTERACTIVE=0
 usage() { cat <<'EOF'
-Usage: ./install.sh [--dry-run] [--no-start] [--no-enable] [--no-udev] [--non-interactive] [--help]
+Usage: ./install.sh [--dry-run] [--no-start] [--no-enable] [--no-udev] [--non-interactive] [--with-nvidia] [--help]
 Install NexTuxLinq into an isolated per-user managed release.
 EOF
 }
 for argument in "$@"; do case $argument in
- --dry-run) DRY_RUN=1;; --no-start) NO_START=1;; --no-enable) NO_ENABLE=1;; --no-udev) NO_UDEV=1;; --non-interactive) NON_INTERACTIVE=1;; --help) usage; exit 0;; *) die "Unknown argument: $argument";; esac; done
+ --dry-run) DRY_RUN=1;; --no-start) NO_START=1;; --no-enable) NO_ENABLE=1;; --no-udev) NO_UDEV=1;; --non-interactive) NON_INTERACTIVE=1;; --with-nvidia) WITH_NVIDIA=1;; --help) usage; exit 0;; *) die "Unknown argument: $argument";; esac; done
 init_environment; require_commands "$((1-NO_UDEV))"
 [[ ! -e $ROOT_METADATA ]] || die "NexTuxLinq is already installed; run ./update.sh."
 [[ ! -e $INSTALL_ROOT ]] || die "An unrecognized installation directory already exists at $INSTALL_ROOT."
 if (( DRY_RUN )); then
     info "Would build a wheel, validate a new release under $INSTALL_ROOT, install launchers and the user service."
+    if (( WITH_NVIDIA )); then info "Would install optional NVIDIA NVML bindings."; fi
     (( NO_UDEV )) || info "Would request sudo only to install $UDEV_DEST and reload udev rules."
     exit 0
 fi

@@ -591,3 +591,50 @@ def test_installer_scripts_never_touch_the_real_system(tmp_path: Path) -> None:
         combined = result.stdout + result.stderr
         for forbidden in ("/etc/udev", "sudo ", "systemctl ", "udevadm "):
             assert forbidden not in combined
+
+
+
+def _nvidia_enabled(release: Path) -> bool:
+    return json.loads((release / "install-metadata.json").read_text())["nvidia_enabled"]
+
+
+def test_nvidia_installer_preference_default_and_legacy_update(tmp_path: Path) -> None:
+    root = install_for_update(tmp_path)
+    assert _nvidia_enabled(root / "current") is False
+    metadata = root / "current/install-metadata.json"
+    old = json.loads(metadata.read_text())
+    del old["nvidia_enabled"]
+    metadata.write_text(json.dumps(old))
+    result = run_script(tmp_path, "update.sh", "--no-start")
+    assert result.returncode == 0, result.stderr
+    assert _nvidia_enabled(root / "current") is False
+
+
+def test_nvidia_installer_preference_fresh_install(tmp_path: Path) -> None:
+    result = run_script(tmp_path, "install.sh", "--no-udev", "--no-start", "--with-nvidia")
+    assert result.returncode == 0, result.stderr
+    root = tmp_path / "home with spaces/data/nextuxlinq"
+    assert _nvidia_enabled(root / "current") is True
+
+
+def test_nvidia_installer_preference_enable_retain_disable(tmp_path: Path) -> None:
+    root = install_for_update(tmp_path)
+    for args, expected in [(('--with-nvidia',), True), ((), True), (('--without-nvidia',), False), ((), False)]:
+        result = run_script(tmp_path, "update.sh", "--no-start", *args)
+        assert result.returncode == 0, result.stderr
+        assert _nvidia_enabled(root / "current") is expected
+
+
+def test_nvidia_installer_preference_rollback(tmp_path: Path) -> None:
+    root = install_for_update(tmp_path)
+    original = (root / "current").resolve()
+    result = run_script(tmp_path, "update.sh", "--with-nvidia", extra={"NEXTUXLINQ_TEST_INSTALL_FAILURE": "1"})
+    assert result.returncode != 0
+    assert (root / "current").resolve() == original
+    assert _nvidia_enabled(root / "current") is False
+
+
+def test_nvidia_installer_preference_wheel_target(tmp_path: Path) -> None:
+    result = source_common(tmp_path, 'wheel="/tmp/wheel directory/nextuxlinq.whl"\nWITH_NVIDIA=0\nwheel_install_target "$wheel"; printf "\\n"\nWITH_NVIDIA=1\nwheel_install_target "$wheel"; printf "\\n"\n')
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.splitlines() == ["/tmp/wheel directory/nextuxlinq.whl", "/tmp/wheel directory/nextuxlinq.whl[nvidia]"]

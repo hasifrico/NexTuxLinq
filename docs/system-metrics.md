@@ -19,8 +19,15 @@ subprocess, vendor utility, network request, D-Bus call, or dynamic import.
 Configuration and API input cannot supply paths. GPU and storage sensor support
 depends on what the running kernel driver exposes; GPU, VRAM, CPU temperature,
 GPU temperature, and storage temperature are not guaranteed to be available.
-NexTuxLinq does not use `nvidia-smi`, `sensors`, or other vendor tools and does
-not claim vendor-specific GPU support.
+The default installation remains sysfs-only. An experimental optional
+`nvidia` extra (`pip install '.[nvidia]'` in a development environment) enables
+read-only NVML queries for the selected NVIDIA PCI device when sysfs fields
+are missing. It uses no vendor command, subprocess, or GPU setting writes.
+VRAM counters are read as a pair; existing sysfs values take precedence.
+Missing bindings, driver errors, and unsupported queries leave metrics
+unavailable. Explicitly suspended or suspending devices are skipped, but
+NVML access can still affect power state; this is not a hard latency or
+power-state guarantee. Other vendors and ambiguous GPU selection are unchanged.
 
 CPU usage is calculated from consecutive aggregate-counter samples. Network
 receive and transmit rates aggregate non-loopback interfaces shared by two

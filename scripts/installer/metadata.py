@@ -40,6 +40,7 @@ def main() -> int:
     release.add_argument("commit")
     release.add_argument("timestamp")
     release.add_argument("wheel_sha256")
+    release.add_argument("with_nvidia", choices=("0", "1"), nargs="?", default="0")
     root = subparsers.add_parser("root")
     root.add_argument("path", type=Path)
     root.add_argument("version")
@@ -59,6 +60,7 @@ def main() -> int:
             "release_id": arguments.release_id, "package_version": arguments.version,
             "source_commit": arguments.commit, "installed_at": arguments.timestamp,
             "wheel_sha256": arguments.wheel_sha256,
+            "nvidia_enabled": arguments.with_nvidia == "1",
         })
     elif arguments.command == "root":
         write_json(arguments.path, {
