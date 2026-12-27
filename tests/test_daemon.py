@@ -10,6 +10,7 @@ import pytest
 from nextuxlinq.config_store import ConfigLoadResult
 from nextuxlinq.daemon import (
     build_parser,
+    main,
     run_service,
     validate_host,
     validate_port,
@@ -43,6 +44,35 @@ def test_daemon_parser_supports_foreground_mode_only() -> None:
     assert arguments.foreground is True
     assert arguments.host == "::1"
     assert arguments.port == 9000
+
+
+def test_daemon_fps_default_and_environment(monkeypatch) -> None:
+    monkeypatch.delenv("NEXTUXLINQ_FPS", raising=False)
+    assert build_parser().parse_args([]).fps == 5
+    monkeypatch.setenv("NEXTUXLINQ_FPS", "10")
+    assert build_parser().parse_args([]).fps == 10
+    assert build_parser().parse_args(["--fps", "15"]).fps == 15
+
+
+@pytest.mark.parametrize("value", ["0", "20", "nan", "inf", "bad", "10.5"])
+def test_daemon_rejects_invalid_fps(monkeypatch, value) -> None:
+    monkeypatch.setenv("NEXTUXLINQ_FPS", value)
+    with pytest.raises(SystemExit):
+        build_parser().parse_args([])
+    with pytest.raises(SystemExit):
+        build_parser().parse_args(["--fps", value])
+
+
+def test_daemon_main_passes_fps_to_service_factory(monkeypatch) -> None:
+    monkeypatch.setenv("NEXTUXLINQ_FPS", "10")
+    with patch("nextuxlinq.daemon._create_service") as factory:
+        async def fake_run_service(*, host, port, service_factory):
+            service_factory()
+            return 0
+
+        with patch("nextuxlinq.daemon.run_service", fake_run_service):
+            assert main([]) == 0
+        factory.assert_called_once_with(frame_rate=10)
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "::1", "localhost"])

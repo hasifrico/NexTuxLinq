@@ -247,3 +247,16 @@ combined background/gradient indicators. Only the observed XML signatures are
 supported. Keep original assets and derived artwork local. Back up the existing
 configuration before saving a profile with the new widget: older builds cannot
 parse the new widget type even though the enclosing schema is still v2.
+
+### Experimental continuous animation rate
+
+The daemon defaults to 5 FPS. For hardware testing, `nextuxlinqd --fps 10`
+(or `NEXTUXLINQ_FPS=10` in the daemon environment) selects a 10 FPS
+continuous cadence. The allowed values are 5, 10 and 15; a command-line
+value overrides the environment. Higher values are experimental, not a
+claim of supported hardware throughput. Static and wall-clock-boundary
+policies, the independent metrics sampling interval, frame deduplication,
+and the complete acknowledged HID upload protocol remain unchanged.
+Actual upload rates may be lower because identical frames are skipped or
+pending frames are replaced by newer frames. Use a user-service environment
+drop-in to persist a trial rate, and remove it to return to 5 FPS.

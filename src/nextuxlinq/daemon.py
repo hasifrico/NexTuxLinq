@@ -6,10 +6,12 @@ import argparse
 import asyncio
 import ipaddress
 import logging
+import os
 import signal
 import socket
 from collections.abc import Callable, Sequence
 from contextlib import contextmanager
+from functools import partial
 from typing import Protocol
 
 import uvicorn
@@ -80,6 +82,13 @@ def validate_port(value: str | int) -> int:
     return port
 
 
+def validate_frame_rate(value: str) -> int:
+    """Limit the experimental continuous renderer to bounded trial rates."""
+    if value not in {"5", "10", "15"}:
+        raise argparse.ArgumentTypeError("FPS must be 5, 10, or 15.")
+    return int(value)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="nextuxlinqd",
@@ -101,6 +110,13 @@ def build_parser() -> argparse.ArgumentParser:
         type=validate_port,
         default=8765,
         help="local HTTP port (default: 8765)",
+    )
+    parser.add_argument(
+        "--fps",
+        type=validate_frame_rate,
+        default=os.environ.get("NEXTUXLINQ_FPS", "5"),
+        help="continuous animation FPS: 5, 10 or 15 (default: 5; "
+        "NEXTUXLINQ_FPS environment override supported)",
     )
     return parser
 
@@ -142,10 +158,12 @@ def _render_task_exception(
     return render_task.exception()
 
 
-def _create_service() -> NexTuxLinqService:
+def _create_service(*, frame_rate: float = 5.0) -> NexTuxLinqService:
     writer_lock = WriterLock.from_environment(owner="nextuxlinqd")
     worker = DeviceWorker(writer_lock=writer_lock)
-    return NexTuxLinqService(config_store=ConfigStore(), device_worker=worker)
+    return NexTuxLinqService(
+        config_store=ConfigStore(), device_worker=worker, frame_rate=frame_rate
+    )
 
 
 def _create_http_server(app: FastAPI, host: str, port: int) -> HttpServer:
@@ -329,7 +347,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s",
     )
-    return asyncio.run(run_service(host=arguments.host, port=arguments.port))
+    return asyncio.run(run_service(
+        host=arguments.host,
+        port=arguments.port,
+        service_factory=partial(_create_service, frame_rate=arguments.fps),
+    ))
 
 
 if __name__ == "__main__":
