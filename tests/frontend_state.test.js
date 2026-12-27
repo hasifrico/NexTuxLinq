@@ -236,6 +236,8 @@ function freeEditorFixture({
   validationFrames = null,
   validationPolicy = "static",
   contentPreviewResult = null,
+  windowsImportResult = null,
+  confirmWindowsImport = true,
 } = {}) {
   const ids = [
     "#fl-profile",
@@ -372,7 +374,7 @@ function freeEditorFixture({
       windowListeners[name] = callback;
     },
     confirm() {
-      return true;
+      return confirmWindowsImport;
     },
   };
   const documentValue = {
@@ -394,6 +396,7 @@ function freeEditorFixture({
     if (url.endsWith("/content-preview") && contentPreviewResult) {
       return response(contentPreviewResult);
     }
+    if (url.endsWith("/import/windows/validate") && windowsImportResult) return response(windowsImportResult);
     if (url.endsWith("/validate")) {
       const validationFrame = validationFrames
         ? validationFrames[Math.min(
@@ -459,6 +462,9 @@ function freeEditorFixture({
     },
     decodeBase64(value) {
       return Buffer.from(value, "base64").toString("binary");
+    },
+    encodeBase64(value) {
+      return Buffer.from(value, "binary").toString("base64");
     },
   });
   return {
@@ -3376,4 +3382,36 @@ test("region background effects can be configured independently and removed", as
   mode.value = "none";
   mode.dispatch("change");
   assert.equal(getRegion().background_effect, undefined);
+});
+
+
+test("typography controls accept optional styles and reject malformed settings", () => {
+  for (const type of ["clock", "date", "static_text", "scrolling_text", "system_metric"]) {
+    const defaults = freeLayout.widgetDefaultMap(widgetMetadata)[type];
+    const validate = (extra) => freeLayout.validateWidgetSettings({type, settings: {...defaults, ...extra}}, widgetMetadata);
+    assert.equal(validate({character_spacing: 0, width_mode: "fixed"}), null);
+    assert.equal(validate({character_spacing: 3, width_mode: "proportional"}), null);
+    assert.equal(validate({character_spacing: 4}), "character_spacing");
+    assert.equal(validate({character_spacing: true}), "character_spacing");
+    assert.equal(validate({width_mode: "wide"}), "width_mode");
+    if (type === "system_metric") {
+      assert.equal(validate({label_size: "compact"}), null);
+      assert.equal(validate({label_size: "huge"}), "label_size");
+    }
+  }
+});
+
+test("Windows importer adds validated profiles as drafts only and honors cancellation", async () => {
+  const file = (text, name) => ({name, size: text.length, async arrayBuffer() { return new TextEncoder().encode(text).buffer; }});
+  const result = {profiles: [{profile_name: "Cats-Win", profile: freeProfile([freeRegion()]), region_count: 1}], warnings: ["Unsupported layout"]};
+  for (const confirmWindowsImport of [true, false]) {
+    const fixture = freeEditorFixture({windowsImportResult: result, confirmWindowsImport});
+    await fixture.editor.initialize();
+    assert.equal(await fixture.editor.importWindowsFiles(file("<root/>", "presets.xml"), file("{}", "unit.js")), confirmWindowsImport);
+    assert.equal(Boolean(fixture.editor.state.draft.profiles["Cats-Win"]), confirmWindowsImport);
+    assert.equal(Boolean(fixture.editor.state.applied.profiles["Cats-Win"]), false);
+    const request = fixture.calls.find(c => c.url.endsWith("/import/windows/validate"));
+    assert.equal(JSON.parse(request.options.body).content_base64, Buffer.from("<root/>").toString("base64"));
+    assert.ok(!fixture.calls.some(c => c.options.method === "PUT"));
+  }
 });

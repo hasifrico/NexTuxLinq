@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from nextuxlinq.rendering_v2.fonts.typography import styled_fonts
 from nextuxlinq.rendering_v2.fonts import (
+    create_builtin_font_registry,
     FontFitAnalysis,
     analyze_text_font_fit,
-    create_builtin_font_registry,
     normalize_text,
 )
 from nextuxlinq.rendering_v2.widgets.clock import analyze_clock_font_fit
@@ -31,7 +32,7 @@ def analyze_widget_font_fit(
     region_height: int,
 ) -> FontFitAnalysis | None:
     """Return fit metadata for font-bearing widgets and ``None`` otherwise."""
-    registry = create_builtin_font_registry()
+    registry = (create_builtin_font_registry() if getattr(settings, "character_spacing", -1) == -1 and getattr(settings, "width_mode", "default") == "default" else styled_fonts(settings.character_spacing, settings.width_mode))
     if type(settings) is ClockSettings:
         return analyze_clock_font_fit(
             registry,

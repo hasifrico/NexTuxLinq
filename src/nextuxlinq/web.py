@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from xml.etree.ElementTree import ParseError
+
 import base64
 import ipaddress
 import logging
@@ -64,6 +66,8 @@ from nextuxlinq.api_models import (
     PresetResponse,
     ProfileImportRequest,
     ProfileImportResponse,
+    WindowsImportRequest,
+    WindowsImportResponse,
     ProfileExportRequest,
 )
 from nextuxlinq.config_store import (
@@ -1055,6 +1059,37 @@ def create_app(
                 rendered.logical_framebuffer
             ).decode("ascii"),
         )
+
+    @app.post(
+        f"{API_PREFIX}/free-layout/import/windows/validate",
+        response_model=WindowsImportResponse,
+    )
+    async def validate_windows_import(request: WindowsImportRequest) -> WindowsImportResponse:
+        from nextuxlinq.windows_import import convert_text
+        warnings: list[str] = []
+        try:
+            xml = decode_import_content(request.content_base64).decode("utf-8-sig")
+            unit = decode_import_content(request.unit_base64).decode("utf-8-sig")
+            raw_profiles = convert_text(xml, unit, fit=True, background_bars=True, warnings=warnings)
+        except (ValueError, UnicodeError, KeyError, TypeError, ParseError):
+            raise TransferValidationError("invalid_profile_data", field="content") from None
+        existing = list(request.existing_profile_names)
+        regions = request.existing_region_count
+        profiles = []
+        for raw in raw_profiles:
+            try:
+                profile = await validate_profile_import(ProfileImportRequest(
+                    content_base64=base64.b64encode(deterministic_json(raw)).decode("ascii"),
+                    existing_profile_names=existing,
+                    existing_region_count=regions,
+                ))
+            except (TransferValidationError, ValueError, TypeError):
+                warnings.append("Could not validate " + raw["profile_name"])
+                continue
+            profiles.append(profile)
+            existing.append(profile.profile_name)
+            regions += profile.region_count
+        return WindowsImportResponse(profiles=profiles, warnings=warnings)
 
     @app.post(
         f"{API_PREFIX}/free-layout/import/configuration/validate",

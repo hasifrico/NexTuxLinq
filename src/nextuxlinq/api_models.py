@@ -474,6 +474,15 @@ class ProfileImportResponse(StrictModel):
     framebuffer_base64: str
 
 
+class WindowsImportRequest(ProfileImportRequest):
+    unit_base64: str = Field(max_length=400_000)
+
+
+class WindowsImportResponse(StrictModel):
+    profiles: list[ProfileImportResponse]
+    warnings: list[str]
+
+
 class ConfigurationImportSummary(StrictModel):
     profile_count: int
     active_profile: str

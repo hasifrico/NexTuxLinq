@@ -5,14 +5,15 @@ from __future__ import annotations
 import math
 from datetime import datetime
 
+from nextuxlinq.rendering_v2.fonts.typography import styled_fonts
 from nextuxlinq.rendering_v2.fonts import (
+    create_builtin_font_registry,
     FontDefinition,
     FontFitAnalysis,
     FontFitRequirement,
     FontRegistry,
     FontTextError,
     analyze_font_fit,
-    create_builtin_font_registry,
     draw_glyph,
     horizontal_origin,
     measure_normalized_text,
@@ -210,7 +211,7 @@ def render_clock(
         text = format_clock(
             value, settings.format, show_seconds=settings.show_seconds
         )
-        registry = create_builtin_font_registry()
+        registry = (create_builtin_font_registry() if getattr(settings, "character_spacing", -1) == -1 and getattr(settings, "width_mode", "default") == "default" else styled_fonts(settings.character_spacing, settings.width_mode))
         font = resolve_clock_font(
             registry,
             settings,

@@ -6,6 +6,7 @@ import math
 from dataclasses import dataclass
 from functools import lru_cache
 
+from nextuxlinq.rendering_v2.fonts.typography import style_registry
 from nextuxlinq.rendering_v2.fonts import (
     FontDefinition,
     FontFitAnalysis,
@@ -189,6 +190,28 @@ class _GlyphSlot:
 _COMPACT_METRIC_GAP = 1
 
 
+def _metric_gap(settings):
+    return _COMPACT_METRIC_GAP if settings.character_spacing == -1 else settings.character_spacing
+
+
+@lru_cache(maxsize=16)
+def _cached_styled_metric_fonts(spacing, width_mode):
+    return style_registry(_metric_font_registry(), spacing, width_mode)
+
+
+def _styled_metric_fonts(spacing, width_mode):
+    if spacing == -1 and width_mode == "default":
+        return _metric_font_registry()
+    return _cached_styled_metric_fonts(spacing, width_mode)
+
+
+def _label_font(font, settings):
+    if settings.label_size == "compact" and font.glyph_height > 5:
+        return _styled_metric_fonts(settings.character_spacing, settings.width_mode).resolve(FontChoice.COMPACT_3X5)
+    return font
+
+
+
 def _ordinary_slots(
     font: FontDefinition,
     content: str,
@@ -211,11 +234,14 @@ def _ordinary_slots(
 
 def _digit_slots(
     font: FontDefinition,
+    settings: SystemMetricSettings,
     digits: str,
     *,
     minimum_cells: int,
     initial_gap: int,
 ) -> tuple[_GlyphSlot, ...]:
+    if settings.width_mode == "proportional":
+        return _ordinary_slots(font, digits, role="digit", initial_gap=initial_gap)
     cell_width = max(font.glyphs[str(digit)].width for digit in range(10))
     hidden_count = max(0, minimum_cells - len(digits))
     characters = f"{'0' * hidden_count}{digits}"
@@ -224,7 +250,7 @@ def _digit_slots(
             character,
             cell_width,
             (cell_width - font.glyphs[character].width) // 2,
-            initial_gap if index == 0 else _COMPACT_METRIC_GAP,
+            initial_gap if index == 0 else _metric_gap(settings),
             index >= hidden_count,
             "digit",
         )
@@ -248,7 +274,7 @@ def _fixed_value_slots(
         if not integer.isdigit() or (separator and not fraction.isdigit()):
             return None
         slots = list(_digit_slots(
-            font,
+            font, settings,
             integer,
             minimum_cells=2,
             initial_gap=initial_gap,
@@ -258,19 +284,19 @@ def _fixed_value_slots(
                 font,
                 separator,
                 role="decimal",
-                initial_gap=_COMPACT_METRIC_GAP,
+                initial_gap=_metric_gap(settings),
             ))
             slots.extend(_digit_slots(
-                font,
+                font, settings,
                 fraction,
                 minimum_cells=0,
-                initial_gap=_COMPACT_METRIC_GAP,
+                initial_gap=_metric_gap(settings),
             ))
         slots.extend(_ordinary_slots(
             font,
             "%",
             role="suffix",
-            initial_gap=_COMPACT_METRIC_GAP,
+            initial_gap=_metric_gap(settings),
         ))
         return tuple(slots)
     if definition.value_type is MetricValueType.TEMPERATURE:
@@ -293,9 +319,9 @@ def _fixed_value_slots(
             slots.extend(_ordinary_slots(
                 font, sign, role="sign", initial_gap=initial_gap
             ))
-            initial_gap = _COMPACT_METRIC_GAP
+            initial_gap = _metric_gap(settings)
         slots.extend(_digit_slots(
-            font,
+            font, settings,
             integer,
             minimum_cells=(
                 3
@@ -309,13 +335,13 @@ def _fixed_value_slots(
                 font,
                 separator,
                 role="decimal",
-                initial_gap=_COMPACT_METRIC_GAP,
+                initial_gap=_metric_gap(settings),
             ))
             slots.extend(_digit_slots(
-                font,
+                font, settings,
                 fraction,
                 minimum_cells=0,
-                initial_gap=_COMPACT_METRIC_GAP,
+                initial_gap=_metric_gap(settings),
             ))
         slots.extend(_ordinary_slots(
             font,
@@ -348,21 +374,23 @@ def _metric_slots(
         if has_label and temperature
         else f"{settings.label} " if has_label else ""
     )
-    content = f"{prefix}{value_text}"
-    measure_normalized_text(font, content)
+    label_font = _label_font(font, settings)
+    if prefix:
+        measure_normalized_text(label_font, prefix)
+    measure_normalized_text(font, value_text)
     value_slots = (
         _fixed_value_slots(
             font,
             settings,
             value_text,
-            initial_gap=_COMPACT_METRIC_GAP if has_label else 0,
+            initial_gap=_metric_gap(settings) if has_label else 0,
         )
         if available
         else None
     )
     if value_slots is not None:
         label_slots = (
-            _ordinary_slots(font, settings.label, role="label")
+            _ordinary_slots(label_font, settings.label, role="label")
             if has_label else ()
         )
         return (
@@ -372,18 +400,18 @@ def _metric_slots(
     if temperature:
         return (
             *(
-                _ordinary_slots(font, settings.label, role="label")
+                _ordinary_slots(label_font, settings.label, role="label")
                 if has_label else ()
             ),
             *_ordinary_slots(
                 font,
                 value_text,
                 role="value",
-                initial_gap=_COMPACT_METRIC_GAP if has_label else 0,
+                initial_gap=_metric_gap(settings) if has_label else 0,
             ),
         )
     return (
-        *_ordinary_slots(font, prefix, role="label"),
+        *_ordinary_slots(label_font, prefix, role="label"),
         *_ordinary_slots(
             font,
             value_text,
@@ -403,19 +431,15 @@ def _font_envelope_widths(
     font: FontDefinition,
     settings: SystemMetricSettings,
 ) -> tuple[int, ...]:
-    widths = [
-        _slots_width(
-            font,
-            _metric_slots(
-                font, settings, value_text, available=True
-            ),
-        )
-        for value_text in (
-            _temperature_format_envelope(settings)
-            if _is_temperature(settings)
-            else metric_value_format_envelope(settings.metric, settings.precision)
-        )
-    ]
+    forms = (
+        _temperature_format_envelope(settings)
+        if _is_temperature(settings)
+        else metric_value_format_envelope(settings.metric, settings.precision)
+    )
+    if settings.width_mode == "proportional":
+        widest = max("0123456789", key=lambda char: font.glyphs[char].width)
+        forms = tuple("".join(widest if char.isdigit() else char for char in value) for value in forms)
+    widths = [_slots_width(font, _metric_slots(font, settings, value, available=True)) for value in forms]
     widths.append(_slots_width(
         font,
         _metric_slots(
@@ -445,7 +469,7 @@ def resolve_system_metric_font(
     region_height: int,
 ) -> FontDefinition:
     """Resolve a concrete font from the widget's complete format envelope."""
-    registry = _metric_font_registry()
+    registry = _styled_metric_fonts(settings.character_spacing, settings.width_mode)
     return resolve_analyzed_font(
         registry,
         analyze_system_metric_font_fit(
@@ -465,7 +489,7 @@ def analyze_system_metric_font_fit(
     registry: FontRegistry | None = None,
 ) -> FontFitAnalysis:
     """Analyze the complete snapshot-independent compact metric envelope."""
-    font_registry = registry or _metric_font_registry()
+    font_registry = registry or _styled_metric_fonts(settings.character_spacing, settings.width_mode)
 
     def requirement(font: FontDefinition) -> FontFitRequirement:
         try:
@@ -549,7 +573,7 @@ def _layout_system_metric_text(
         placements.append(SystemMetricGlyphPlacement(
             character=slot.character,
             origin_x=cursor_x + slot.glyph_offset,
-            origin_y=origin_y,
+            origin_y=origin_y + (font.glyph_height - _label_font(font, settings).glyph_height) // 2 if slot.role == "label" else origin_y,
             advance=slot.advance,
             visible=slot.visible,
             role=slot.role,
@@ -652,7 +676,7 @@ def render_system_metric(
             if placement.visible:
                 draw_glyph(
                     surface,
-                    font.glyphs[placement.character],
+                    (_label_font(font, settings) if placement.role == "label" else font).glyphs[placement.character],
                     origin_x=placement.origin_x,
                     origin_y=placement.origin_y,
                     color=color,

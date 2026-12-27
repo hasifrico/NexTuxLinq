@@ -66,6 +66,8 @@ def _clock(
         or settings.horizontal_alignment is not HorizontalAlignment.CENTER
         or settings.vertical_alignment is not VerticalAlignment.CENTER
         or settings.font is not font
+        or settings.character_spacing != -1
+        or settings.width_mode != "default"
     ):
         raise _unsupported()
     return settings
@@ -109,6 +111,8 @@ def legacy_profile_from_v2(profile: ProfileConfigV2) -> ProfileConfig:
         or text.initial_alignment is not HorizontalAlignment.END
         or text.vertical_alignment is not VerticalAlignment.CENTER
         or text.font is not FontChoice.LEGACY_5X7
+        or text.character_spacing != -1
+        or text.width_mode != "default"
         or not text.uppercase
         or text.trailing_gap != MARQUEE_TRAILING_GAP
     ):

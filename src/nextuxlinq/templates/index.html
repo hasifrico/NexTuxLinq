@@ -273,6 +273,18 @@
                       <select data-setting="font" data-font-select></select>
                       <small data-resolved-font>Resolved font: validating…</small>
                     </label>
+                    <label>Character spacing
+                      <select data-setting="character_spacing" data-kind="integer" data-default="-1">
+                        <option value="-1">Original</option><option value="0">0 px</option>
+                        <option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option>
+                      </select>
+                    </label>
+                    <label>Character width
+                      <select data-setting="width_mode" data-default="default">
+                        <option value="default">Original</option><option value="fixed">Fixed width</option>
+                        <option value="proportional">Proportional</option>
+                      </select>
+                    </label>
                     <label>Horizontal <select data-setting="horizontal_alignment">
                       <option value="start">Start</option><option value="center">Center</option>
                       <option value="end">End</option>
@@ -309,6 +321,18 @@
                     <label class="font-field">Font
                       <select data-setting="font" data-font-select></select>
                       <small data-resolved-font>Resolved font: validating…</small>
+                    </label>
+                    <label>Character spacing
+                      <select data-setting="character_spacing" data-kind="integer" data-default="-1">
+                        <option value="-1">Original</option><option value="0">0 px</option>
+                        <option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option>
+                      </select>
+                    </label>
+                    <label>Character width
+                      <select data-setting="width_mode" data-default="default">
+                        <option value="default">Original</option><option value="fixed">Fixed width</option>
+                        <option value="proportional">Proportional</option>
+                      </select>
                     </label>
                     <label>Horizontal <select data-setting="horizontal_alignment">
                       <option value="start">Start</option><option value="center">Center</option>
@@ -350,6 +374,18 @@
                     <label class="font-field">Font
                       <select data-setting="font" data-font-select></select>
                       <small data-resolved-font>Resolved font: validating…</small>
+                    </label>
+                    <label>Character spacing
+                      <select data-setting="character_spacing" data-kind="integer" data-default="-1">
+                        <option value="-1">Original</option><option value="0">0 px</option>
+                        <option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option>
+                      </select>
+                    </label>
+                    <label>Character width
+                      <select data-setting="width_mode" data-default="default">
+                        <option value="default">Original</option><option value="fixed">Fixed width</option>
+                        <option value="proportional">Proportional</option>
+                      </select>
                     </label>
                     <label>Direction <select data-setting="direction">
                       <option value="left">Left</option><option value="right">Right</option>
@@ -397,6 +433,18 @@
                     <label class="font-field">Font
                       <select data-setting="font" data-font-select></select>
                       <small data-resolved-font>Resolved font: validating…</small>
+                    </label>
+                    <label>Character spacing
+                      <select data-setting="character_spacing" data-kind="integer" data-default="-1">
+                        <option value="-1">Original</option><option value="0">0 px</option>
+                        <option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option>
+                      </select>
+                    </label>
+                    <label>Character width
+                      <select data-setting="width_mode" data-default="default">
+                        <option value="default">Original</option><option value="fixed">Fixed width</option>
+                        <option value="proportional">Proportional</option>
+                      </select>
                     </label>
                     <label>Horizontal <select data-setting="horizontal_alignment">
                       <option value="start">Start</option><option value="center">Center</option>
@@ -461,6 +509,23 @@
                     <label class="font-field">Font
                       <select data-setting="font" data-font-select></select>
                       <small data-resolved-font>Resolved font: validating…</small>
+                    </label>
+                    <label>Character spacing
+                      <select data-setting="character_spacing" data-kind="integer" data-default="-1">
+                        <option value="-1">Original</option><option value="0">0 px</option>
+                        <option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option>
+                      </select>
+                    </label>
+                    <label>Metric label size
+                      <select data-setting="label_size" data-default="same">
+                        <option value="same">Same as value</option><option value="compact">Compact 3×5</option>
+                      </select>
+                    </label>
+                    <label>Character width
+                      <select data-setting="width_mode" data-default="default">
+                        <option value="default">Original</option><option value="fixed">Fixed width</option>
+                        <option value="proportional">Proportional</option>
+                      </select>
                     </label>
                     <label>Horizontal <select data-setting="horizontal_alignment">
                       <option value="start">Start</option><option value="center">Center</option>
@@ -670,9 +735,17 @@
             <button type="button" data-profile-action="delete">Delete</button>
             <button id="fl-presets" type="button">Presets</button>
             <button id="fl-import-profile" type="button">Import</button>
+            <button id="fl-import-windows" type="button">Import Windows</button>
             <button id="fl-export-profile" type="button">Export</button>
             <input id="fl-profile-file" type="file" accept="application/json,.json" hidden>
           </div>
+        </div>
+        <div id="fl-windows-import-panel" hidden class="preset-browser">
+          <h3>Import Matrix900 Windows presets</h3>
+          <p>Choose the recovered matrix900-presets.xml (or configs.xml) and unit.js. Supported profiles are added as local drafts. Animation timing and layouts are approximations.</p>
+          <label>Windows XML <input id="fl-windows-xml" type="file" accept=".xml"></label>
+          <label>Recovered unit.js <input id="fl-windows-unit" type="file" accept=".js"></label>
+          <button id="fl-windows-import-submit" type="button">Convert and inspect profiles</button>
         </div>
         <div id="fl-preset-browser" class="preset-browser" hidden
              aria-labelledby="fl-preset-heading">

@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from nextuxlinq.rendering_v2.fonts.typography import styled_fonts
 from nextuxlinq.rendering_v2.fonts import (
-    FontTextError,
     create_builtin_font_registry,
+    FontTextError,
     draw_text,
     resolve_font,
 )
@@ -56,7 +57,7 @@ def render_static_text(
     try:
         _validate_inputs(surface, settings, context)
         resolved = resolve_font(
-            create_builtin_font_registry(),
+            (create_builtin_font_registry() if getattr(settings, "character_spacing", -1) == -1 and getattr(settings, "width_mode", "default") == "default" else styled_fonts(settings.character_spacing, settings.width_mode)),
             settings.font,
             settings.content,
             uppercase=settings.uppercase,

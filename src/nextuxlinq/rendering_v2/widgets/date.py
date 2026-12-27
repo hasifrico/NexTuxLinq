@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from nextuxlinq.rendering_v2.fonts.typography import styled_fonts
 from nextuxlinq.rendering_v2.fonts import (
+    create_builtin_font_registry,
     FontDefinition,
     FontFitAnalysis,
     FontFitRequirement,
     FontRegistry,
     FontTextError,
     analyze_font_fit,
-    create_builtin_font_registry,
     draw_text,
     measure_normalized_text,
     resolve_analyzed_font,
@@ -192,7 +193,7 @@ def render_date(
         _validate_inputs(surface, settings, context)
         value = resolve_wall_clock(context.wall_clock, settings.time_zone)
         text = format_date(value, settings.format)
-        registry = create_builtin_font_registry()
+        registry = (create_builtin_font_registry() if getattr(settings, "character_spacing", -1) == -1 and getattr(settings, "width_mode", "default") == "default" else styled_fonts(settings.character_spacing, settings.width_mode))
         font = resolve_date_font(
             registry,
             settings,

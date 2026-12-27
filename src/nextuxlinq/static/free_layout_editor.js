@@ -394,9 +394,17 @@
       // Canonical server responses supply the defaults on import.
       const optional = widget.type === "animated_sprite" ? ["motion", "pixels_per_second"]
         : widget.type === "system_metric" ? ["background_bar", "bar_color", "bar_minimum", "bar_maximum"] : [];
+      if (["clock", "date", "static_text", "scrolling_text", "system_metric"].includes(widget.type)) {
+        optional.push("character_spacing", "width_mode");
+        if (widget.type === "system_metric") optional.push("label_size");
+      }
       if (fingerprint(actual.filter(k => !optional.includes(k))) !== fingerprint(expected.filter(k => !optional.includes(k)))) return "settings";
     }
     const settings = widget.settings;
+    if (settings.character_spacing !== undefined && (!Number.isInteger(settings.character_spacing)
+        || settings.character_spacing < -1 || settings.character_spacing > 3)) return "character_spacing";
+    if (settings.width_mode !== undefined && !["default", "fixed", "proportional"].includes(settings.width_mode)) return "width_mode";
+    if (settings.label_size !== undefined && !["same", "compact"].includes(settings.label_size)) return "label_size";
     const fontIds = new Set(
       (metadata.font_definitions || []).map((item) => item.id),
     );
@@ -1602,7 +1610,7 @@
       for (const control of elements.settings.querySelectorAll("[data-setting]")) {
         if (control.closest("[data-widget-panel]").dataset.widgetPanel
             !== region.widget.type) continue;
-        const value = settings[control.dataset.setting];
+        const value = settings[control.dataset.setting] ?? control.dataset.default;
         if (control.type === "checkbox") control.checked = Boolean(value);
         else control.value = value === null || value === undefined ? "" : String(value);
       }
@@ -2719,18 +2727,18 @@
       void validateDraft();
     }
 
-    async function readImportFile(file) {
-      if (!file || !String(file.name || "").toLowerCase().endsWith(".json")) {
-        throw new EditorRequestError("Select a JSON file.", 422,
+    async function readImportFile(file, extension = ".json") {
+      if (!file || !String(file.name || "").toLowerCase().endsWith(extension)) {
+        throw new EditorRequestError(`Select a ${extension} file.`, 422,
           "unsupported_file_type", []);
       }
       if (file.size === 0) {
-        throw new EditorRequestError("The JSON file is empty.", 422,
+        throw new EditorRequestError("The selected file is empty.", 422,
           "empty_file", []);
       }
       const limit = state.metadata.max_import_bytes || (256 * 1024);
       if (file.size > limit) {
-        throw new EditorRequestError("The JSON file is too large.", 413,
+        throw new EditorRequestError("The selected file is too large.", 413,
           "file_too_large", []);
       }
       if (!encodeBase64) {
@@ -2782,6 +2790,57 @@
       } catch (error) {
         setMessage(error instanceof EditorRequestError
           ? error.message : "The profile import failed.", "error");
+        return false;
+      } finally {
+        state.submitting = false;
+        render();
+      }
+    }
+
+    async function importWindowsFiles(xml, unit) {
+      if (state.submitting) return false;
+      state.submitting = true;
+      render();
+      try {
+        const result = await request("/import/windows/validate", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            content_base64: await readImportFile(xml, ".xml"),
+            unit_base64: await readImportFile(unit, ".js"),
+            existing_profile_names: Object.keys(state.draft.profiles),
+            existing_region_count: totalRegionCount(state.draft),
+          }),
+        });
+        const notes = (result.warnings || []).join("; ");
+        if (!result.profiles.length) {
+          setMessage("No supported Windows profiles. " + notes, "error");
+          return false;
+        }
+        let candidate = state.draft;
+        for (const profile of result.profiles) {
+          candidate = addImportedProfile(candidate, profile);
+          if (!candidate) throw new Error("Profile name collision");
+        }
+        const names = result.profiles.map(p => p.profile_name).join(", ");
+        if (typeof windowObject.confirm === "function" && !windowObject.confirm(
+          `Add ${names} as local drafts? Windows animation timing is approximate. ${notes}`
+        )) return false;
+        state.selectedRegionId = null;
+        state.draft = candidate;
+        state.serverErrors = [];
+        state.resolvedFonts = {};
+        state.fontOptions = {};
+        state.fontFit = {};
+        state.inputErrors.clear();
+        updateDerivedState();
+        state.serverValidation = "idle";
+        render();
+        void validateDraft();
+        setMessage("Windows profiles added. Select a profile, Apply, then Save. " + notes, "success");
+        return true;
+      } catch (error) {
+        setMessage(error instanceof EditorRequestError ? error.message : "Windows import failed.", "error");
         return false;
       } finally {
         state.submitting = false;
@@ -3170,6 +3229,26 @@
         elements.profileFile.value = "";
         if (file) void importProfileFile(file);
       });
+      const windowsButton = element("#fl-import-windows");
+      const windowsXml = element("#fl-windows-xml");
+      const windowsUnit = element("#fl-windows-unit");
+      const windowsPanel = element("#fl-windows-import-panel");
+      windowsButton?.addEventListener("click", () => {
+        if (!state.submitting && windowsPanel) windowsPanel.hidden = !windowsPanel.hidden;
+      });
+      element("#fl-windows-import-submit")?.addEventListener("click", async () => {
+        const xml = windowsXml.files?.[0];
+        const unit = windowsUnit.files?.[0];
+        if (!xml || !unit) {
+          setMessage("Select both the Windows XML and recovered unit.js files.", "error");
+          return;
+        }
+        if (await importWindowsFiles(xml, unit)) {
+          windowsPanel.hidden = true;
+          windowsXml.value = "";
+          windowsUnit.value = "";
+        }
+      });
       elements.importConfig?.addEventListener("click", () => {
         if (!state.submitting) elements.configFile.click();
       });
@@ -3372,6 +3451,7 @@
       applyDraft,
       saveApplied,
       importProfileFile,
+      importWindowsFiles,
       importConfigurationFile,
       loadPresets,
       loadBackups,

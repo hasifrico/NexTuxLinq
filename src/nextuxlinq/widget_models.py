@@ -202,7 +202,15 @@ class ClockSettings:
     vertical_alignment: VerticalAlignment
     font: FontChoice
 
+    character_spacing: int = -1  # -1 preserves the original font spacing
+    width_mode: str = "default"
+
     def __post_init__(self) -> None:
+        if not -1 <= _strict_integer(self.character_spacing, "character_spacing") <= 3:
+            raise ValueError("character_spacing must be -1 through 3.")
+        if self.width_mode not in ("default", "fixed", "proportional"):
+            raise ValueError("width_mode must be default, fixed or proportional.")
+
         object.__setattr__(
             self, "format", _enum(ClockFormat, self.format, "format")
         )
@@ -257,6 +265,10 @@ class ClockSettings:
             "vertical_alignment",
             "font",
         }
+        values = dict(values)
+        for key, default in (("character_spacing", -1), ("width_mode", "default")):
+            values.setdefault(key, default)
+            allowed.add(key)
         _fields(values, allowed, "clock settings")
         return cls(**{key: values[key] for key in allowed})  # type: ignore[arg-type]
 
@@ -270,6 +282,8 @@ class ClockSettings:
             "horizontal_alignment": self.horizontal_alignment.value,
             "vertical_alignment": self.vertical_alignment.value,
             "font": self.font.value,
+            **({"character_spacing": self.character_spacing} if self.character_spacing != -1 else {}),
+            **({"width_mode": self.width_mode} if self.width_mode != "default" else {}),
         }
 
 
@@ -283,7 +297,15 @@ class StaticTextSettings:
     uppercase: bool
     overflow: TextOverflow
 
+    character_spacing: int = -1  # -1 preserves the original font spacing
+    width_mode: str = "default"
+
     def __post_init__(self) -> None:
+        if not -1 <= _strict_integer(self.character_spacing, "character_spacing") <= 3:
+            raise ValueError("character_spacing must be -1 through 3.")
+        if self.width_mode not in ("default", "fixed", "proportional"):
+            raise ValueError("width_mode must be default, fixed or proportional.")
+
         object.__setattr__(self, "content", _content(self.content, "content"))
         object.__setattr__(
             self, "color", normalize_color(self.color, "color")
@@ -328,6 +350,10 @@ class StaticTextSettings:
             "uppercase",
             "overflow",
         }
+        values = dict(values)
+        for key, default in (("character_spacing", -1), ("width_mode", "default")):
+            values.setdefault(key, default)
+            allowed.add(key)
         _fields(values, allowed, "static_text settings")
         return cls(**{key: values[key] for key in allowed})  # type: ignore[arg-type]
 
@@ -338,6 +364,8 @@ class StaticTextSettings:
             "horizontal_alignment": self.horizontal_alignment.value,
             "vertical_alignment": self.vertical_alignment.value,
             "font": self.font.value,
+            **({"character_spacing": self.character_spacing} if self.character_spacing != -1 else {}),
+            **({"width_mode": self.width_mode} if self.width_mode != "default" else {}),
             "uppercase": self.uppercase,
             "overflow": self.overflow.value,
         }
@@ -355,7 +383,15 @@ class ScrollingTextSettings:
     uppercase: bool
     trailing_gap: int
 
+    character_spacing: int = -1  # -1 preserves the original font spacing
+    width_mode: str = "default"
+
     def __post_init__(self) -> None:
+        if not -1 <= _strict_integer(self.character_spacing, "character_spacing") <= 3:
+            raise ValueError("character_spacing must be -1 through 3.")
+        if self.width_mode not in ("default", "fixed", "proportional"):
+            raise ValueError("width_mode must be default, fixed or proportional.")
+
         object.__setattr__(self, "content", _content(self.content, "content"))
         object.__setattr__(
             self,
@@ -425,6 +461,10 @@ class ScrollingTextSettings:
             "uppercase",
             "trailing_gap",
         }
+        values = dict(values)
+        for key, default in (("character_spacing", -1), ("width_mode", "default")):
+            values.setdefault(key, default)
+            allowed.add(key)
         _fields(values, allowed, "scrolling_text settings")
         return cls(**{key: values[key] for key in allowed})  # type: ignore[arg-type]
 
@@ -437,6 +477,8 @@ class ScrollingTextSettings:
             "initial_alignment": self.initial_alignment.value,
             "vertical_alignment": self.vertical_alignment.value,
             "font": self.font.value,
+            **({"character_spacing": self.character_spacing} if self.character_spacing != -1 else {}),
+            **({"width_mode": self.width_mode} if self.width_mode != "default" else {}),
             "uppercase": self.uppercase,
             "trailing_gap": self.trailing_gap,
         }
@@ -452,7 +494,15 @@ class DateSettings:
     font: FontChoice = FontChoice.AUTO
     overflow: TextOverflow = TextOverflow.ERROR
 
+    character_spacing: int = -1  # -1 preserves the original font spacing
+    width_mode: str = "default"
+
     def __post_init__(self) -> None:
+        if not -1 <= _strict_integer(self.character_spacing, "character_spacing") <= 3:
+            raise ValueError("character_spacing must be -1 through 3.")
+        if self.width_mode not in ("default", "fixed", "proportional"):
+            raise ValueError("width_mode must be default, fixed or proportional.")
+
         object.__setattr__(
             self, "format", _enum(DateFormat, self.format, "format")
         )
@@ -499,6 +549,10 @@ class DateSettings:
             "font",
             "overflow",
         }
+        values = dict(values)
+        for key, default in (("character_spacing", -1), ("width_mode", "default")):
+            values.setdefault(key, default)
+            allowed.add(key)
         _fields(values, allowed, "date settings")
         return cls(**{key: values[key] for key in allowed})  # type: ignore[arg-type]
 
@@ -510,6 +564,8 @@ class DateSettings:
             "horizontal_alignment": self.horizontal_alignment.value,
             "vertical_alignment": self.vertical_alignment.value,
             "font": self.font.value,
+            **({"character_spacing": self.character_spacing} if self.character_spacing != -1 else {}),
+            **({"width_mode": self.width_mode} if self.width_mode != "default" else {}),
             "overflow": self.overflow.value,
         }
 
@@ -532,7 +588,18 @@ class SystemMetricSettings:
     bar_minimum: float = 0.0
     bar_maximum: float = 100.0
 
+    character_spacing: int = -1  # -1 preserves the original font spacing
+    width_mode: str = "default"
+    label_size: str = "same"
+
     def __post_init__(self) -> None:
+        if not -1 <= _strict_integer(self.character_spacing, "character_spacing") <= 3:
+            raise ValueError("character_spacing must be -1 through 3.")
+        if self.width_mode not in ("default", "fixed", "proportional"):
+            raise ValueError("width_mode must be default, fixed or proportional.")
+        if self.label_size not in ("same", "compact"):
+            raise ValueError("label_size must be same or compact.")
+
         object.__setattr__(self, "metric", _enum(MetricId, self.metric, "metric"))
         object.__setattr__(
             self, "display_mode", _enum(MetricDisplayMode, self.display_mode, "display_mode")
@@ -595,6 +662,9 @@ class SystemMetricSettings:
             "precision", "unavailable_text", "temperature_unit",
             "background_bar", "bar_color", "bar_minimum", "bar_maximum",
         }
+        optional = {"character_spacing": -1, "width_mode": "default", "label_size": "same"}
+        values = {**optional, **values}
+        allowed.update(optional)
         unknown = sorted(set(values) - allowed)
         required = allowed - {"temperature_unit", "background_bar", "bar_color", "bar_minimum", "bar_maximum"}
         missing = sorted(required - set(values))
@@ -624,6 +694,9 @@ class SystemMetricSettings:
             "label": self.label,
             "color": self.color,
             "font": self.font.value,
+            **({"character_spacing": self.character_spacing} if self.character_spacing != -1 else {}),
+            **({"width_mode": self.width_mode} if self.width_mode != "default" else {}),
+            **({"label_size": self.label_size} if self.label_size != "same" else {}),
             "horizontal_alignment": self.horizontal_alignment.value,
             "vertical_alignment": self.vertical_alignment.value,
             "overflow": self.overflow.value,
