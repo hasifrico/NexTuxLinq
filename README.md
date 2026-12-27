@@ -6,8 +6,6 @@ Open-source Linux control software for the Phanteks Matrix900 display.
 > This is a modified version of [anoraknophobia/NexTuxLinq](https://github.com/anoraknophobia/NexTuxLinq).
 > See [Credits](#credits) for who made what.
 
-> **AI-assisted development:** The entire NexTuxLinq codebase was created with ChatGPT 5.6 Sol and OpenAI Codex, with human direction, testing, and validation.
-
 ## Screenshots
 
 The controller, showing a CPU readout with a gradient background bar, a CPU

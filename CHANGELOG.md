@@ -10,6 +10,8 @@ an independent community project with no Phanteks affiliation.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-27
+
 ### Added
 
 - Credit to the original author in the README, changelog and package metadata.
@@ -21,6 +23,10 @@ an independent community project with no Phanteks affiliation.
   failing with an internal server error.
 - The Windows preset conversion command gives profiles with the same name a
   numbered suffix instead of stopping partway with a traceback.
+
+### Removed
+
+- The AI-assisted development note from the README.
 
 ## [1.0.0] - 2026-12-27
 

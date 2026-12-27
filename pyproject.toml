@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nextuxlinq"
-version = "1.0.0"
+version = "1.0.1"
 description = "Open-source Linux control software for the Phanteks Matrix900 display"
 readme = "README.md"
 requires-python = ">=3.11"
