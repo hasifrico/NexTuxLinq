@@ -8,6 +8,27 @@ Open-source Linux control software for the Phanteks Matrix900 display.
 
 > **AI-assisted development:** The entire NexTuxLinq codebase was created with ChatGPT 5.6 Sol and OpenAI Codex, with human direction, testing, and validation.
 
+## Screenshots
+
+The controller, showing a CPU readout with a gradient background bar, a CPU
+history graph, an animated sprite, and a clock with a wave background:
+
+![Controller with profile settings and a live display preview](docs/images/controller-overview.png)
+
+The layout library, with built-in presets:
+
+![Layout library with twelve built-in presets](docs/images/layout-library.png)
+
+<details>
+<summary>Widget editor</summary>
+
+![Widget editor with a Metric History Graph selected](docs/images/widget-editor.png)
+
+</details>
+
+The screenshots use a demo profile and the software preview, without a Matrix900
+connected.
+
 ## Project scope
 
 This project currently targets only the Phanteks Matrix900.

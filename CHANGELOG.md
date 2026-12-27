@@ -13,6 +13,7 @@ an independent community project with no Phanteks affiliation.
 ### Added
 
 - Credit to the original author in the README, changelog and package metadata.
+- README screenshots of the controller, layout library and widget editor.
 
 ### Fixed
 
