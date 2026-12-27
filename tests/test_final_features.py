@@ -2,6 +2,7 @@
 from dataclasses import replace
 from datetime import datetime, timezone
 import base64
+import json
 from xml.etree.ElementTree import ParseError
 
 import pytest
@@ -15,7 +16,7 @@ from nextuxlinq.rendering_v2.registry import create_widget_registry, RenderConte
 from nextuxlinq.rendering_v2.surface import RegionSurface
 from nextuxlinq.widget_models import FontChoice, WidgetType, SystemMetricSettings
 from nextuxlinq.system_metrics import MetricId, MetricAvailability, SystemMetricsSnapshot
-from nextuxlinq.windows_import import convert_text
+from nextuxlinq.windows_import import convert_text, main as convert_main
 from test_phase6_profiles import phase6_client
 
 
@@ -104,3 +105,25 @@ def test_windows_endpoint_rejects_dtd_and_respects_limits(tmp_path):
     r=client.request('POST',path,json={'content_base64':b64(XML),'unit_base64':b64(UNIT),'existing_region_count':128})
     assert r.status_code==200 and not r.json()['profiles'] and r.json()['warnings']
     assert not worker.frames
+
+
+def test_windows_import_rejects_deeply_nested_sprite_data(tmp_path):
+    nested = 'window.cat1 = ' + '[' * 150_000
+    with pytest.raises(ValueError):
+        convert_text(XML, nested)
+    client, _, worker = phase6_client(tmp_path)
+    response = client.request('POST', '/api/v1/free-layout/import/windows/validate',
+                              json={'content_base64': b64(XML), 'unit_base64': b64(nested)})
+    assert response.status_code == 422, response.text
+    assert not worker.frames
+
+
+def test_conversion_command_numbers_duplicate_profile_names(tmp_path, monkeypatch):
+    (tmp_path / 'presets.xml').write_text('<root>' + PROFILE + PROFILE + '</root>')
+    (tmp_path / 'unit.js').write_text(UNIT)
+    output = tmp_path / 'converted'
+    monkeypatch.setattr('sys.argv', ['convert', str(tmp_path / 'presets.xml'), str(tmp_path / 'unit.js'), str(output)])
+    convert_main()
+    assert sorted(path.name for path in output.iterdir()) == ['Cats-Win.json', 'Cats-Win_2.json']
+    for path in output.iterdir():
+        assert json.loads(path.read_text())['profile_name'] == path.stem

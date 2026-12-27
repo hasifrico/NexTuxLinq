@@ -10,18 +10,35 @@ an independent community project with no Phanteks affiliation.
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-27
-
-First official release for the Phanteks Matrix900 on Linux.
-
 ### Added
 
-- A local web controller with live previews, saved profiles, layout presets,
-  collapsible widget controls, sliders, exact entry and draft resets.
-- A 90×10 renderer with a 5 FPS default, regional effects, animated sprites,
-  text, clocks, metric bars and history graphs.
-- Optional NVIDIA telemetry through NVML and Windows preset import.
-- Managed installation, updates and removal for CachyOS and Arch Linux.
+- Credit to the original author in the README, changelog and package metadata.
+
+### Fixed
+
+- Windows import rejects excessively nested `unit.js` data as invalid instead of
+  failing with an internal server error.
+- The Windows preset conversion command gives profiles with the same name a
+  numbered suffix instead of stopping partway with a traceback.
+
+## [1.0.0] - 2026-12-27
+
+First tagged release of this version, maintained by hasifrico. It is based on the
+original [NexTuxLinq](https://github.com/anoraknophobia/NexTuxLinq) by
+anoraknophobia, at upstream commit `5982469`.
+
+### Added in this version
+
+- Collapsible widget controls, sliders, exact entry and draft resets in the web
+  editor.
+- Animated Sprite and Metric History Graph widgets, background bars, regional
+  background effects and typography controls.
+- Optional NVIDIA telemetry through NVML, and Windows preset import.
+- A configurable continuous animation rate of 5, 10 or 15 FPS (default 5).
+
+### Inherited from the original project
+
+Every entry from here to the end of this file describes anoraknophobia's work.
 
 ### Changed
 

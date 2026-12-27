@@ -24,6 +24,10 @@ test = [
     "httpx>=0.28,<1",
 ]
 
+[project.urls]
+Repository = "https://github.com/hasifrico/NexTuxLinq"
+"Original project" = "https://github.com/anoraknophobia/NexTuxLinq"
+
 [project.scripts]
 nextuxlinqctl = "nextuxlinq.cli:main"
 nextuxlinqd = "nextuxlinq.daemon:main"

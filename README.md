@@ -2,6 +2,10 @@
 
 Open-source Linux control software for the Phanteks Matrix900 display.
 
+> **Based on the original NexTuxLinq by [anoraknophobia](https://github.com/anoraknophobia).**
+> This is a modified version of [anoraknophobia/NexTuxLinq](https://github.com/anoraknophobia/NexTuxLinq).
+> See [Credits](#credits) for who made what.
+
 > **AI-assisted development:** The entire NexTuxLinq codebase was created with ChatGPT 5.6 Sol and OpenAI Codex, with human direction, testing, and validation.
 
 ## Project scope
@@ -53,9 +57,25 @@ Unknown commands are not sent to the device.
 
 Firmware updates, bootloader access, and other potentially destructive operations are out of scope until the protocol is fully understood.
 
+## Credits
+
+NexTuxLinq was created by [anoraknophobia](https://github.com/anoraknophobia). The
+[original project](https://github.com/anoraknophobia/NexTuxLinq) provides the
+Matrix900 protocol reverse engineering, the daemon, the 90x10 renderer, the web
+editor, the system metrics and the installer.
+
+This version is maintained by [hasifrico](https://github.com/hasifrico) and builds
+on upstream commit
+[`5982469`](https://github.com/anoraknophobia/NexTuxLinq/commit/598246941363020bce0ef9719adba4c63ad0e89e).
+It adds optional NVIDIA telemetry, animated sprites, metric history graphs,
+background bars, regional background effects, typography controls, Windows preset
+import and the redesigned editor settings. See [`CHANGELOG.md`](CHANGELOG.md).
+
+Please report problems with this version here, not to the original author.
+
 ## License
 
-MIT
+MIT. See [`LICENSE`](LICENSE).
 
 ## Trademark notice
 
@@ -104,12 +124,13 @@ The Linux implementation can currently:
 - Detect connected Phanteks Matrix900 devices through `hidraw`.
 - Render a complete 90x10 RGB888 framebuffer in the backend and upload it
   through the verified Creator protocol.
-- Compose free-layout profiles from eight widgets: Blank, Static Text,
-  Scrolling Text, Clock, Date, System Metric, Metric Bar, and Built-in Icon.
+- Compose free-layout profiles from ten widgets: Blank, Static Text,
+  Scrolling Text, Clock, Date, System Metric, Metric Bar, Built-in Icon,
+  Animated Sprite, and Metric History Graph.
 - Apply a global Foreground Rainbow effect across all 90 physical columns.
-- Read live system metrics from procfs and sysfs only: CPU, RAM, load,
-  uptime, root-filesystem storage, network rates, and kernel-exposed GPU,
-  VRAM, and temperature values.
+- Read live system metrics from procfs and sysfs, with optional NVIDIA NVML:
+  CPU, RAM, load, uptime, root-filesystem storage, network rates, and
+  kernel-exposed GPU, VRAM, and temperature values.
 - Store multiple profiles with managed backups, JSON import and export, and
   explicit revision-conflict handling.
 - Serve a loopback-only web editor with a backend-rendered preview.
@@ -149,7 +170,7 @@ writer.
 
 The GUI provides a visual 90×10 free-layout editor for canonical schema-v2
 profiles. Regions can be added, moved, resized, reordered, and assigned one of
-eight widgets, including live System Metric text, Metric Bars, and a native
+ten widgets, including live System Metric text, Metric Bars, and a native
 Built-in Icon. **Apply**
 validates and updates the running profile, while
 **Save applied configuration** persists only the already-applied state.

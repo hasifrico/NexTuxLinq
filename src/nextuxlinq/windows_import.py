@@ -31,7 +31,10 @@ def parse_sprites(text: str) -> list[dict]:
         found = re.search(r'\bwindow\.' + name + r'\s*=\s*', text)
         if not found:
             raise ValueError(f'Missing {name} definition')
-        obj, _ = json.JSONDecoder().raw_decode(text, found.end())
+        try:
+            obj, _ = json.JSONDecoder().raw_decode(text, found.end())
+        except RecursionError:
+            raise ValueError(f'{name} is nested too deeply') from None
         if not isinstance(obj, dict) or set(obj) != {'body', 'eye'}:
             raise ValueError(f'Unexpected {name} structure')
         for group in obj.values():
@@ -192,8 +195,16 @@ def main():
     if not results:
         parser.error('No supported profiles found')
     args.output.mkdir(parents=True,exist_ok=False)
+    used = set()
     for value in results:
-        path = args.output/(value['profile_name']+'.json')
+        base = name = value['profile_name']
+        number = 2
+        while name in used:
+            name = f'{base}_{number}'
+            number += 1
+        used.add(name)
+        value['profile_name'] = name
+        path = args.output/(name+'.json')
         with path.open('x',encoding='utf-8') as stream:
             json.dump(value,stream,indent=2)
             stream.write('\n')
