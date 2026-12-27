@@ -257,6 +257,13 @@ function freeEditorFixture({
     "#fl-region-name",
     "#fl-region-enabled",
     "#fl-use-region-background",
+    "#fl-region-effect-mode",
+    "#fl-region-effect-settings",
+    "#fl-region-effect-a",
+    "#fl-region-effect-b",
+    "#fl-region-effect-speed",
+    "#fl-region-effect-intensity",
+    "#fl-region-effect-direction",
     "#fl-region-background",
     "#fl-widget-type",
     "#fl-x",
@@ -327,15 +334,19 @@ function freeEditorFixture({
     "region_background",
     elements.get("#fl-region-background"),
   );
+  const effectA = colorControl("region_effect_a", elements.get("#fl-region-effect-a"));
+  const effectB = colorControl("region_effect_b", elements.get("#fl-region-effect-b"));
   const root = new FakeElement();
   const metricAvailability = new FakeElement();
   root.querySelector = (selector) => ({
     '[data-color-target="canvas_background"]': canvasColor.control,
     '[data-color-target="region_background"]': regionColor.control,
+    '[data-color-target="region_effect_a"]': effectA.control,
+    '[data-color-target="region_effect_b"]': effectB.control,
   })[selector] || elements.get(selector) || null;
   root.querySelectorAll = (selector) => (
     selector === "[data-color-control]"
-      ? [canvasColor.control, regionColor.control] : []
+      ? [canvasColor.control, regionColor.control, effectA.control, effectB.control] : []
   );
   const documentListeners = {};
   const document = {
@@ -3333,4 +3344,36 @@ test("metric graph accepts bounded time scale and rejects invalid settings", () 
   for (const [field, value] of [["metric", "uptime"], ["seconds_per_column", 0], ["seconds_per_column", 11], ["seconds_per_column", 1.5], ["maximum", 0], ["style", "curve"], ["color", "red"]]) {
     assert.equal(freeLayout.validateWidgetSettings({type: "metric_graph", settings: {...settings, [field]: value}}, widgetMetadata), field);
   }
+});
+
+
+test("region background effects can be configured independently and removed", async () => {
+  const fixture = freeEditorFixture();
+  await fixture.editor.initialize();
+  fixture.editor.state.selectedRegionId = "region-1";
+  fixture.editor.render();
+  const mode = fixture.elements.get("#fl-region-effect-mode");
+  const speed = fixture.elements.get("#fl-region-effect-speed");
+  const direction = fixture.elements.get("#fl-region-effect-direction");
+  const intensity = fixture.elements.get("#fl-region-effect-intensity");
+  mode.value = "wave";
+  mode.dispatch("change");
+  const getRegion = () => fixture.editor.state.draft.profiles.default.regions[0];
+  assert.equal(getRegion().background_effect.mode, "wave");
+  const color = fixture.elements.get("#fl-region-effect-a");
+  color.value = "#12ab34";
+  color.dispatch("input");
+  assert.equal(getRegion().background_effect.color_a, "#12AB34");
+  speed.value = "0.5";
+  speed.dispatch("change");
+  assert.equal(getRegion().background_effect.speed, 0.5);
+  direction.value = "front_to_rear";
+  direction.dispatch("change");
+  assert.equal(getRegion().background_effect.direction, "front_to_rear");
+  intensity.value = "2";
+  intensity.dispatch("change");
+  assert.equal(fixture.elements.get("#fl-apply").disabled, true);
+  mode.value = "none";
+  mode.dispatch("change");
+  assert.equal(getRegion().background_effect, undefined);
 });

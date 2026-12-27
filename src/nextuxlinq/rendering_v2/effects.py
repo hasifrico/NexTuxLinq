@@ -10,7 +10,10 @@ from nextuxlinq.models_v2 import (
     ForegroundRainbowEffect,
     NoDisplayEffect,
     RainbowDirection,
+    RegionBackgroundEffect,
+    RegionEffectMode,
 )
+from nextuxlinq.rendering_v2.surface import RegionSurface, RgbColor
 
 _WHEEL_STEPS = 6 * 256
 
@@ -128,3 +131,29 @@ def apply_display_effect(
             output[offset + 1] = (packed >> 8) & 0xFF
             output[offset + 2] = packed & 0xFF
     return bytes(output)
+
+
+def draw_region_background(surface: RegionSurface, effect: RegionBackgroundEffect, *, animation_time: float) -> None:
+    """Paint local columns before the widget; never mark them as foreground."""
+    a = RgbColor.from_schema_color(effect.color_a).to_bytes()
+    b = RgbColor.from_schema_color(effect.color_b).to_bytes()
+    time_phase = (animation_time * effect.speed) % 1.0
+    for x in range(surface.width):
+        viewer_x = surface.width - 1 - x
+        spatial = viewer_x / surface.width
+        phase = (spatial - time_phase if effect.direction is RainbowDirection.REAR_TO_FRONT else spatial + time_phase) % 1.0
+        if effect.mode is RegionEffectMode.RAINBOW:
+            channels = rainbow_rgb(phase).to_bytes(3, "big")
+        else:
+            if effect.mode is RegionEffectMode.TWO_TONE:
+                mix = float(phase >= 0.5)
+            elif effect.mode is RegionEffectMode.WAVE:
+                mix = (1 - math.cos(math.tau * phase)) / 2
+            elif effect.mode is RegionEffectMode.FADE:
+                mix = (1 - math.cos(math.tau * time_phase)) / 2
+            else:  # breathing, color A to black and back
+                mix = (1 - math.cos(math.tau * time_phase)) / 2
+            end = (0, 0, 0) if effect.mode is RegionEffectMode.BREATHING else b
+            channels = tuple(round(left + (right - left) * mix) for left, right in zip(a, end))
+        color = RgbColor(*(round(channel * effect.intensity) for channel in channels))
+        surface.fill_rect(x, 0, 1, surface.height, color, effect_eligible=False)

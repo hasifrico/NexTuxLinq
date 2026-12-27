@@ -134,6 +134,36 @@
               </div>
 
               <fieldset>
+                <legend>Region background effect</legend>
+                <label>Effect <select id="fl-region-effect-mode">
+                  <option value="none">Off</option><option value="rainbow">Rainbow</option>
+                  <option value="breathing">Breathing</option><option value="wave">Wave</option>
+                  <option value="two_tone">Two-tone</option><option value="fade">Colour fade</option>
+                </select></label>
+                <div id="fl-region-effect-settings" hidden>
+                  <label>Colour A
+                    <span class="hex-color-control" data-color-control data-color-target="region_effect_a">
+                      <input id="fl-region-effect-a" class="color-swatch" type="color" value="#00ff64" aria-label="Region effect colour A picker">
+                      <input class="color-hex" data-color-hex type="text" value="#00ff64" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Region effect colour A hexadecimal" aria-describedby="fl-validation-errors">
+                    </span>
+                  </label>
+                  <label>Colour B
+                    <span class="hex-color-control" data-color-control data-color-target="region_effect_b">
+                      <input id="fl-region-effect-b" class="color-swatch" type="color" value="#c800ff" aria-label="Region effect colour B picker">
+                      <input class="color-hex" data-color-hex type="text" value="#c800ff" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Region effect colour B hexadecimal" aria-describedby="fl-validation-errors">
+                    </span>
+                  </label>
+                  <label>Speed (cycles/s) <input id="fl-region-effect-speed" type="number" min="0" max="2" step="0.05"></label>
+                  <label>Intensity <input id="fl-region-effect-intensity" type="number" min="0" max="1" step="0.05"></label>
+                  <label>Direction <select id="fl-region-effect-direction">
+                    <option value="rear_to_front">Viewer left to right</option>
+                    <option value="front_to_rear">Viewer right to left</option>
+                  </select></label>
+                  <p class="field-help">Background only; widget pixels retain their colours. Direction applies to rainbow, wave and two-tone. Rainbow ignores both colours; breathing uses A only. Opaque widgets may cover the effect. Use a low intensity for readable text.</p>
+                </div>
+              </fieldset>
+
+              <fieldset>
                 <legend>Geometry</legend>
                 <div class="geometry-grid">
                   <label>X <input id="fl-x" data-region-field="x" type="text"

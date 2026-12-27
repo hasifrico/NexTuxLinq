@@ -401,6 +401,7 @@ class FreeLayoutMetadataResponse(StrictModel):
 class WidgetContentPreviewRequest(StrictModel):
     widget: dict[str, Any]
     region_background: str | None = None
+    region_background_effect: dict[str, Any] | None = None
     canvas_background: str = "#000000"
     effect: dict[str, Any] | None = None
     current_width: StrictInt = Field(ge=1, le=90)
@@ -418,6 +419,7 @@ class WidgetContentPreviewRequest(StrictModel):
                 "height": self.current_height,
                 "enabled": True,
                 "background_color": self.region_background,
+                "background_effect": self.region_background_effect,
                 "widget": self.widget,
             },
             field="preview",

@@ -202,6 +202,47 @@ class CanvasConfig:
         }
 
 
+class RegionEffectMode(StrEnum):
+    RAINBOW = "rainbow"
+    BREATHING = "breathing"
+    WAVE = "wave"
+    TWO_TONE = "two_tone"
+    FADE = "fade"
+
+
+@dataclass(frozen=True, slots=True)
+class RegionBackgroundEffect:
+    """Independent animated background, drawn before widget content."""
+
+    mode: RegionEffectMode
+    color_a: str = "#00FF64"
+    color_b: str = "#C800FF"
+    speed: float = 0.25
+    direction: RainbowDirection = RainbowDirection.REAR_TO_FRONT
+    intensity: float = 0.25
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "mode", RegionEffectMode(self.mode))
+        object.__setattr__(self, "direction", RainbowDirection(self.direction))
+        for key in ("color_a", "color_b"):
+            object.__setattr__(self, key, normalize_color(getattr(self, key), key))
+        for key, maximum in (("speed", 2.0), ("intensity", 1.0)):
+            value = getattr(self, key)
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 <= value <= maximum:
+                raise ValueError(f"region background effect {key} must be between 0 and {maximum}.")
+            object.__setattr__(self, key, float(value))
+
+    @classmethod
+    def from_dict(cls, raw: object) -> RegionBackgroundEffect:
+        values = _mapping(raw, "region background effect")
+        _fields(values, {"mode", "color_a", "color_b", "speed", "direction", "intensity"}, "region background effect")
+        return cls(**values)  # type: ignore[arg-type]
+
+    def to_dict(self) -> dict[str, object]:
+        return {"mode": self.mode.value, "color_a": self.color_a, "color_b": self.color_b,
+                "speed": self.speed, "direction": self.direction.value, "intensity": self.intensity}
+
+
 @dataclass(frozen=True, slots=True)
 class RegionConfig:
     """One stable, non-overlapping rectangle on a Matrix900 canvas."""
@@ -215,6 +256,7 @@ class RegionConfig:
     enabled: bool
     background_color: str | None
     widget: WidgetConfig
+    background_effect: RegionBackgroundEffect | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.id, str) or not _REGION_ID.fullmatch(self.id):
@@ -248,6 +290,8 @@ class RegionConfig:
                 "background_color",
                 normalize_color(self.background_color, "background_color"),
             )
+        if self.background_effect is not None and not isinstance(self.background_effect, RegionBackgroundEffect):
+            raise TypeError("region background_effect must be a RegionBackgroundEffect or null.")
         if not isinstance(self.widget, WidgetConfig):
             raise TypeError("region widget must be a WidgetConfig.")
 
@@ -264,9 +308,10 @@ class RegionConfig:
             "enabled",
             "background_color",
             "widget",
+            "background_effect",
         }
         unknown = sorted(set(values) - allowed)
-        required = allowed - {"name", "background_color"}
+        required = allowed - {"name", "background_color", "background_effect"}
         missing = sorted(required - set(values))
         if unknown:
             raise ValueError(
@@ -286,6 +331,8 @@ class RegionConfig:
             enabled=values["enabled"],  # type: ignore[arg-type]
             background_color=values.get("background_color"),  # type: ignore[arg-type]
             widget=WidgetConfig.from_dict(values["widget"]),
+            background_effect=(None if values.get("background_effect") is None else
+                               RegionBackgroundEffect.from_dict(values["background_effect"])),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -299,6 +346,7 @@ class RegionConfig:
             "enabled": self.enabled,
             "background_color": self.background_color,
             "widget": self.widget.to_dict(),
+            **({"background_effect": self.background_effect.to_dict()} if self.background_effect is not None else {}),
         }
 
 

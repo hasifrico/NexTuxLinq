@@ -47,6 +47,11 @@
   const VERTICAL = new Set(["top", "center", "bottom"]);
   const OVERFLOW = new Set(["error", "truncate", "clip"]);
 
+  const REGION_EFFECT_MODES = ["rainbow", "breathing", "wave", "two_tone", "fade"];
+  function regionEffectDefault(mode) {
+    return {mode, color_a: "#00FF64", color_b: "#C800FF", speed: 0.25,
+      intensity: 0.25, direction: "rear_to_front"};
+  }
   function effectSpeedDescription(speed) {
     const value = Number(speed);
     if (!Number.isFinite(value) || value < 0) return "Invalid speed";
@@ -644,6 +649,14 @@
             && !COLOR.test(region.background_color || "")) {
           add("invalid_color", "background_color", id);
         }
+        const re = region.background_effect;
+        if (re != null && (!REGION_EFFECT_MODES.includes(re.mode)
+            || !COLOR.test(re.color_a || "") || !COLOR.test(re.color_b || "")
+            || !Number.isFinite(re.speed) || re.speed < 0 || re.speed > 2
+            || !Number.isFinite(re.intensity) || re.intensity < 0 || re.intensity > 1
+            || !["rear_to_front", "front_to_rear"].includes(re.direction))) {
+          add("invalid_region_effect", "background_effect", id);
+        }
         const settingsField = validateWidgetSettings(region.widget, metadata);
         if (settingsField) {
           add("wrong_widget_settings", settingsField, id);
@@ -789,6 +802,7 @@
       && (
         region.widget.type !== "blank"
         || region.background_color !== null
+        || region.background_effect != null
       )
     );
   }
@@ -1001,6 +1015,13 @@
       name: element("#fl-region-name"),
       enabled: element("#fl-region-enabled"),
       useBackground: element("#fl-use-region-background"),
+      regionEffectMode: element("#fl-region-effect-mode"),
+      regionEffectSettings: element("#fl-region-effect-settings"),
+      regionEffectA: element('[data-color-target="region_effect_a"]'),
+      regionEffectB: element('[data-color-target="region_effect_b"]'),
+      regionEffectSpeed: element("#fl-region-effect-speed"),
+      regionEffectIntensity: element("#fl-region-effect-intensity"),
+      regionEffectDirection: element("#fl-region-effect-direction"),
       background: element("#fl-region-background"),
       backgroundColorControl: element(
         '[data-color-target="region_background"]'
@@ -1183,6 +1204,7 @@
         wrong_widget_settings: "Widget settings do not match the widget type.",
         region_limit: "The region limit has been reached.",
         unknown_display_effect: "Choose an available display effect.",
+        invalid_region_effect: "Choose valid region effect colours, speed, intensity and direction.",
         invalid_effect_direction: "Choose an available effect direction.",
         invalid_effect_speed: "Use a valid display-effect speed.",
       }[error.category] || "The draft is not valid.";
@@ -1198,6 +1220,7 @@
         renderer_invariant: "The widget settings are inconsistent.",
         unexpected_renderer_failure: "The widget could not be rendered.",
         unknown_display_effect: "Choose an available display effect.",
+        invalid_region_effect: "Choose valid region effect colours, speed, intensity and direction.",
         invalid_effect_direction: "Choose an available effect direction.",
         invalid_effect_speed: "Use a valid display-effect speed.",
         effect_invariant: "The display effect could not be rendered safely.",
@@ -1761,6 +1784,16 @@
       ) || [elements.background]) {
         control.disabled = region.background_color === null;
       }
+      if (elements.regionEffectMode) {
+        const re = region.background_effect || regionEffectDefault("none");
+        elements.regionEffectMode.value = re.mode;
+        elements.regionEffectSettings.hidden = re.mode === "none";
+        synchronizeColorControl(elements.regionEffectA, re.color_a);
+        synchronizeColorControl(elements.regionEffectB, re.color_b);
+        elements.regionEffectSpeed.value = String(re.speed ?? "");
+        elements.regionEffectIntensity.value = String(re.intensity ?? "");
+        elements.regionEffectDirection.value = re.direction;
+      }
       elements.widget.value = region.widget.type;
       elements.x.value = String(region.x);
       elements.y.value = String(region.y);
@@ -2116,6 +2149,7 @@
       const payload = {
         widget: region.widget,
         region_background: region.background_color,
+        ...(region.background_effect ? {region_background_effect: region.background_effect} : {}),
         canvas_background: profile.canvas.background_color,
         effect: profile.effect || effectDefault(state.metadata),
         current_width: region.width,
@@ -2553,6 +2587,15 @@
         });
         return;
       }
+      if (["region_effect_a", "region_effect_b"].includes(control.dataset.colorTarget)) {
+        updateSelectedRegion((region) => {
+          if (region.background_effect) {
+            const key = control.dataset.colorTarget === "region_effect_a" ? "color_a" : "color_b";
+            region.background_effect[key] = normalized;
+          }
+        });
+        return;
+      }
       const key = control.dataset.colorSetting;
       if (key) {
         updateSelectedRegion((region) => {
@@ -2938,6 +2981,22 @@
         }
       });
       elements.inspector.addEventListener("input", handleInspectorInput);
+      elements.regionEffectMode?.addEventListener("change", () => {
+        updateSelectedRegion((region) => {
+          const mode = elements.regionEffectMode.value;
+          if (mode === "none") delete region.background_effect;
+          else region.background_effect = {...(region.background_effect || regionEffectDefault(mode)), mode};
+        });
+      });
+      for (const [control, key, numeric] of [
+        [elements.regionEffectSpeed, "speed", true], [elements.regionEffectIntensity, "intensity", true],
+        [elements.regionEffectDirection, "direction", false],
+      ]) {
+        control?.addEventListener("change", () => updateSelectedRegion((region) => {
+          if (region.background_effect) region.background_effect[key] = numeric
+            ? (control.value.trim() === "" ? null : Number(control.value)) : control.value;
+        }));
+      }
       elements.useBackground.addEventListener("change", () => {
         const region = selectedRegion();
         if (!region) return;

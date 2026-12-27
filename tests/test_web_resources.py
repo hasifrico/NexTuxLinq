@@ -371,7 +371,7 @@ def test_free_layout_colors_use_one_accessible_swatch_and_hex_structure() -> Non
         flags=re.DOTALL,
     )
 
-    assert len(controls) == 12
+    assert len(controls) == 14
     assert free_layout.count('type="color"') == len(controls)
     for control in controls:
         assert control.count('class="color-swatch"') == 1

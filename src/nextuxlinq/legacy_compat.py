@@ -76,6 +76,7 @@ def legacy_profile_from_v2(profile: ProfileConfigV2) -> ProfileConfig:
     if (
         type(profile) is not ProfileConfigV2
         or profile.canvas.background_color != "#000000"
+        or any(region.background_effect is not None for region in profile.regions)
         or len(profile.regions) != 3
     ):
         raise _unsupported()

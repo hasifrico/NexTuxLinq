@@ -18,6 +18,7 @@ from nextuxlinq.models_v2 import ForegroundRainbowEffect
 from nextuxlinq.rendering_v2.effects import (
     EffectInvariantError,
     apply_display_effect,
+    draw_region_background,
 )
 from nextuxlinq.rendering_v2.registry import (
     RenderContext,
@@ -521,6 +522,8 @@ class Compositor:
                 surface = RegionSurface(
                     region.width, region.height, region_color
                 )
+                if region.background_effect is not None:
+                    draw_region_background(surface, region.background_effect, animation_time=validated_animation)
                 context = RenderContext(
                     wall_clock=validated_generation,
                     animation_time=validated_animation,
@@ -555,6 +558,8 @@ class Compositor:
                     region_policy = definition.resolve_update_policy(
                         region.widget.settings
                     )
+                    if region.background_effect is not None and region.background_effect.speed > 0:
+                        region_policy = UpdatePolicy.CONTINUOUS
                     _copy_local_surface(
                         logical, region, local_payload, surface.foreground_mask()
                     )
