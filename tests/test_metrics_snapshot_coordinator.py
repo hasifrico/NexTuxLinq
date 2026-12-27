@@ -546,3 +546,29 @@ def test_no_metric_snapshot_is_written_into_saved_profiles() -> None:
         "source_status",
     ):
         assert forbidden not in serialized
+
+
+def test_mixed_sprite_and_metric_profile_refreshes_without_oversampling():
+    from nextuxlinq.widget_models import AnimatedSpriteSettings
+    clock = Clock()
+    provider = CountingProvider()
+    service = build_service(provider, clock)
+    sprite = RegionConfig('sprite', 'Sprite', 30, 0, 3, 1, True, None,
+                          WidgetConfig(WidgetType.ANIMATED_SPRITE,
+                                       AnimatedSpriteSettings('1', '#FFFFFF', 500, 'right', 5)))
+    profile = metric_profile((metric_region('metric', 0), sprite))
+    assert profile_requires_metrics(profile)
+    def render():
+        return service._render_profile(profile)[0].logical_framebuffer
+    def metric_pixels(frame):
+        return b''.join(frame[y*270:y*270+90] for y in range(10))
+    first = render()
+    clock.advance(.2)
+    second = render()
+    assert first != second
+    assert metric_pixels(first) == metric_pixels(second)
+    assert provider.calls == 1
+    clock.advance(.4)
+    third = render()
+    assert provider.calls == 2
+    assert metric_pixels(first) != metric_pixels(third)

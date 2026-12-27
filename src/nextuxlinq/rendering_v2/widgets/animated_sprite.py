@@ -19,7 +19,15 @@ def render_animated_sprite(surface: RegionSurface, settings: AnimatedSpriteSetti
     index = min(len(frames) - 1, int((context.animation_time % (period * len(frames))) / period))
     colors = [RgbColor.from_schema_color(c) for c in settings.palette.split(",")]
     x0, y0 = (surface.width - width) // 2, (surface.height - height) // 2
+    # Region-local columns are in viewer order (the compositor moves complete
+    # regions without mirroring their contents). Wrap at the region boundary;
+    # keep pose timing independent of translation speed.
+    moving = settings.motion != "stationary"
+    shift = int(context.animation_time * settings.pixels_per_second) % surface.width if moving else 0
+    if settings.motion == "left":
+        shift = -shift
     for y, row in enumerate(frames[index].split("/")):
         for x, index_char in enumerate(row):
             if index_char != ".":
-                surface.set_pixel(x0 + x, y0 + y, colors[int(index_char) - 1], effect_eligible=False)
+                column = (x0 + x + shift) % surface.width if moving else x0 + x
+                surface.set_pixel(column, y0 + y, colors[int(index_char) - 1], effect_eligible=False)

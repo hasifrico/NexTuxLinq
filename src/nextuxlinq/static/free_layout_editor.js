@@ -384,7 +384,10 @@
     if (definition) {
       const actual = Object.keys(widget.settings).sort();
       const expected = Object.keys(definition.default_settings).sort();
-      if (fingerprint(actual) !== fingerprint(expected)) return "settings";
+      // Phase 1 sprite exports lack the two optional movement settings.
+      // Canonical server responses supply the defaults on import.
+      const optional = widget.type === "animated_sprite" ? ["motion", "pixels_per_second"] : [];
+      if (fingerprint(actual.filter(k => !optional.includes(k))) !== fingerprint(expected.filter(k => !optional.includes(k)))) return "settings";
     }
     const settings = widget.settings;
     const fontIds = new Set(
@@ -420,6 +423,8 @@
       if (typeof settings.palette !== "string" || settings.palette.length > 63) return "palette";
       const colors = settings.palette.split(",");
       if (colors.length < 1 || colors.length > 8 || !colors.every(c => COLOR.test(c))) return "palette";
+      if (Object.hasOwn(settings, "motion") && !["stationary", "left", "right"].includes(settings.motion)) return "motion";
+      if (Object.hasOwn(settings, "pixels_per_second") && (!Number.isInteger(settings.pixels_per_second) || settings.pixels_per_second < 1 || settings.pixels_per_second > 30)) return "pixels_per_second";
       if (!Number.isInteger(settings.frame_ms) || settings.frame_ms < 200 || settings.frame_ms > 5000) return "frame_ms";
       if (typeof settings.frame_data !== "string" || settings.frame_data.length < 1 || settings.frame_data.length > 6000) return "frame_data";
       const frames = settings.frame_data.split("|").map(f => f.split("/"));

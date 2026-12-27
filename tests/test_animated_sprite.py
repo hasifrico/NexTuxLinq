@@ -70,3 +70,29 @@ def test_compositor_transfer_and_policy():
 
 def test_single_frame_is_valid():
     assert AnimatedSpriteSettings('1','#FFFFFF',200).dimensions==(1,1)
+
+
+@pytest.mark.parametrize('direction,expected', [('right', 2), ('left', 0)])
+def test_translation_is_independent_of_pose_interval(direction, expected):
+    settings = AnimatedSpriteSettings('1', '#FF0000', 500, direction, 5)
+    surface = RegionSurface(3, 1)
+    render_animated_sprite(surface, settings, context(.2, 3, 1))
+    pixels = [surface.to_bytes()[i:i+3] for i in range(0, 9, 3)]
+    assert pixels[expected] == bytes.fromhex('ff0000')
+    assert sum(p != bytes(3) for p in pixels) == 1
+
+
+def test_wrapping_preserves_pixels_and_old_profiles_default_to_stationary():
+    original = AnimatedSpriteSettings.from_dict(dict(frame_data='1.2', palette='#FF0000,#00FF00', frame_ms=500))
+    assert original.motion == 'stationary'
+    settings = AnimatedSpriteSettings('1.2', '#FF0000,#00FF00', 500, 'right', 5)
+    surface = RegionSurface(3, 1)
+    render_animated_sprite(surface, settings, context(.2, 3, 1))
+    assert surface.to_bytes() == bytes.fromhex('00ff00ff0000000000')
+    assert AnimatedSpriteSettings.from_dict(settings.to_dict()) == settings
+
+
+@pytest.mark.parametrize('change', [{'motion': 'up'}, {'pixels_per_second': 0}, {'pixels_per_second': 31}, {'pixels_per_second': True}])
+def test_invalid_motion_settings(change):
+    with pytest.raises((TypeError, ValueError)):
+        AnimatedSpriteSettings(**change)

@@ -224,7 +224,7 @@ reading assets from the daemon. Frames are serialized with `/` between rows and
 palette entry. The comma-separated palette contains one to eight `#RRGGBB`
 colors. All frames have identical dimensions (up to 90×10), with at most 16
 frames and 6000 encoded characters. The interval is an integer 200–5000 ms.
-Artwork is centered, never scaled, and must fit its region. Its colors are not
+Artwork is centered, never scaled, and must fit its region. Optional `motion` (`stationary`, `left`, `right`) and `pixels_per_second` (integer 1–30) move pixels horizontally with region-local wraparound, independently of pose timing. Older sprite profiles default to stationary at 5 pixels/s. Its colors are not
 modified by Foreground Rainbow. Animation uses the shared continuous render
 policy and existing preview loop; actual frame delivery is limited by the
 configured daemon FPS and device bandwidth.
@@ -241,7 +241,7 @@ python scripts/convert_windows_matrix900.py matrix900-presets.xml unit.js conver
 The output directory must not already exist. Import each generated JSON profile
 individually; preview before applying. `--fit-cats` removes clipping in the
 narrow three-cat layout, and `--front-origin` changes slot orientation if needed.
-Animation intervals and step direction/speed are approximations. The temperature
+Cats default to viewer-left-to-right motion at 5 pixels/s; override with `--cat-direction` and `--cat-speed`. Temperature labels use compact C/G with tenths of a degree and a gap before the bar. Animation intervals and step direction/speed are approximations. The temperature
 bars remain separate from the labels rather than reproducing the original
 combined background/gradient indicators. Only the observed XML signatures are
 supported. Keep original assets and derived artwork local. Back up the existing

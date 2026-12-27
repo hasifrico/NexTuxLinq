@@ -168,13 +168,23 @@
                   <label>Frame interval (ms)
                     <input data-setting="frame_ms" data-kind="integer" type="number" min="200" max="5000" step="100">
                   </label>
+                  <label>Horizontal movement
+                    <select data-setting="motion">
+                      <option value="stationary">In place</option>
+                      <option value="left">Viewer right to left</option>
+                      <option value="right">Viewer left to right</option>
+                    </select>
+                  </label>
+                  <label>Movement speed (pixels per second)
+                    <input data-setting="pixels_per_second" data-kind="integer" type="number" min="1" max="30" step="1">
+                  </label>
                   <label>Palette (comma-separated #RRGGBB)
                     <input data-setting="palette" type="text" maxlength="63">
                   </label>
                   <label>Frames (rows /, frames |)
                     <textarea data-setting="frame_data" rows="5" maxlength="6000" spellcheck="false"></textarea>
                   </label>
-                  <p class="field-help">Use . for transparent pixels, 1–8 for palette colors. All frames must be the same size. Native pixels, centered without scaling; colors are unaffected by Foreground Rainbow.</p>
+                  <p class="field-help">Use . for transparent pixels, 1–8 for palette colors. All frames must be the same size. Native pixels, centered or wrapped horizontally without scaling; colors are unaffected by Foreground Rainbow.</p>
                 </fieldset>
 
                 <fieldset data-widget-panel="built_in_icon" hidden>

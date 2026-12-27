@@ -108,7 +108,7 @@ const widgetMetadata = {
     },
     {
       type: "animated_sprite", label: "Animated Sprite",
-      default_settings: {frame_data: "12/21|21/12", palette: "#00FF96,#FF00C8", frame_ms: 500},
+      default_settings: {frame_data: "12/21|21/12", palette: "#00FF96,#FF00C8", frame_ms: 500, motion: "stationary", pixels_per_second: 5},
       minimum_width: 1, minimum_height: 1,
     },
   ],
@@ -3299,7 +3299,7 @@ test("selection clears only for unused canvas, deletion, or missing profile regi
 test("animated sprite validates bounded rectangular palette-indexed frames", () => {
   const settings = {...freeLayout.widgetDefaultMap(widgetMetadata).animated_sprite};
   assert.equal(freeLayout.validateWidgetSettings({type: "animated_sprite", settings}, widgetMetadata), null);
-  for (const [field, value] of [["frame_ms", 199], ["palette", "red"], ["frame_data", "12/2"], ["frame_data", "3"], ["frame_data", "1|11"]]) {
+  for (const [field, value] of [["motion", "up"], ["pixels_per_second", 0], ["frame_ms", 199], ["palette", "red"], ["frame_data", "12/2"], ["frame_data", "3"], ["frame_data", "1|11"]]) {
     assert.equal(freeLayout.validateWidgetSettings({type: "animated_sprite", settings: {...settings, [field]: value}}, widgetMetadata), field);
   }
 });

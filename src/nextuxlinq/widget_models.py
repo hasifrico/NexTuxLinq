@@ -720,8 +720,15 @@ class AnimatedSpriteSettings:
     frame_data: str = "12/21|21/12"
     palette: str = "#00FF96,#FF00C8"
     frame_ms: int = 500
+    motion: str = "stationary"
+    pixels_per_second: int = 5
 
     def __post_init__(self) -> None:
+        if not isinstance(self.motion, str) or self.motion not in {"stationary", "left", "right"}:
+            raise ValueError("sprite motion must be stationary, left or right.")
+        speed = _strict_integer(self.pixels_per_second, "pixels_per_second")
+        if not 1 <= speed <= 30:
+            raise ValueError("pixels_per_second must be between 1 and 30.")
         if not isinstance(self.palette, str) or len(self.palette) > 63:
             raise ValueError("sprite palette must contain one to eight RGB colors.")
         colors = self.palette.split(",")
@@ -755,11 +762,13 @@ class AnimatedSpriteSettings:
     def from_dict(cls, raw: object) -> AnimatedSpriteSettings:
         values = _mapping(raw, "animated_sprite settings")
         allowed = {"frame_data", "palette", "frame_ms"}
-        _fields(values, allowed, "animated_sprite settings")
-        return cls(**{key: values[key] for key in allowed})  # type: ignore[arg-type]
+        optional = {"motion", "pixels_per_second"}
+        _fields({key: value for key, value in values.items() if key not in optional}, allowed, "animated_sprite settings")
+        return cls(**values)  # type: ignore[arg-type]
 
     def to_dict(self) -> dict[str, object]:
-        return {"frame_data": self.frame_data, "palette": self.palette, "frame_ms": self.frame_ms}
+        return {"frame_data": self.frame_data, "palette": self.palette, "frame_ms": self.frame_ms,
+                "motion": self.motion, "pixels_per_second": self.pixels_per_second}
 
 
 WidgetSettings: TypeAlias = (
