@@ -48,7 +48,10 @@ reserve an invisible leading digit cell; temperature layouts reserve two
 integer cells for Celsius/degree-only and three for Fahrenheit. Transparent
 cells draw no pixels. One compact pixel separates label and number, with no
 ordinary space between number, degree symbol, and optional unit letter. Thus
-values retain the same label and suffix positions. Validation uses the stable
+values retain the same label and suffix positions. The metric degree mark uses
+a compact 2-by-2 pixel shape in its existing three-column cell. For whole-degree
+temperatures set Precision to 0 (the default for new temperature widgets).
+Validation uses the stable
 layout rather than rejecting a region for a hypothetical three-digit value.
 An actual 100 % is displayed as `99%` (percentages are capped); other
 three-digit values, such as a 100 °C temperature, retain the font and follow
@@ -241,7 +244,7 @@ python scripts/convert_windows_matrix900.py matrix900-presets.xml unit.js conver
 The output directory must not already exist. Import each generated JSON profile
 individually; preview before applying. `--fit-cats` removes clipping in the
 narrow three-cat layout, and `--front-origin` changes slot orientation if needed.
-Cats default to viewer-left-to-right motion at 5 pixels/s; override with `--cat-direction` and `--cat-speed`. Temperature labels use compact C/G with tenths of a degree and a gap before the bar. Animation intervals and step direction/speed are approximations. The temperature
+Cats default to viewer-left-to-right motion at 5 pixels/s; override with `--cat-direction` and `--cat-speed`. Temperature labels use compact C/G with whole degrees and a gap before the bar. Animation intervals and step direction/speed are approximations. The temperature
 bars remain separate from the labels rather than reproducing the original
 combined background/gradient indicators. Only the observed XML signatures are
 supported. Keep original assets and derived artwork local. Back up the existing

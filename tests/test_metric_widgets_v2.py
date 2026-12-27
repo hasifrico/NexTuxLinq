@@ -975,3 +975,33 @@ def test_background_bar_legacy_and_roundtrip():
     for key in ("background_bar", "bar_color", "bar_minimum", "bar_maximum"):
         old.pop(key)
     assert SystemMetricSettings.from_dict(old).background_bar == "off"
+
+
+@pytest.mark.parametrize("font,unit", [
+    (font, unit)
+    for font in ("3x5", "3x7", "5x7", "4x9", "5x9", "5x10")
+    for unit in ("degree_only", "celsius", "fahrenheit")
+    if font != "3x7" or unit == "degree_only"
+])
+def test_compact_metric_degree_mark_and_integer_format(font, unit) -> None:
+    settings = SystemMetricSettings(
+        metric="cpu_temperature", display_mode="value_only", font=font,
+        temperature_unit=unit, precision=0,
+    )
+    ctx = context(90, 10, snapshot(cpu_temperature=54.4))
+    assert metric_text(settings, ctx) == {
+        "degree_only": "54°", "celsius": "54°C", "fahrenheit": "130°F",
+    }[unit]
+    layout = layout_system_metric_text(
+        settings, ctx, region_width=90, region_height=10,
+    )
+    degree = next(p for p in layout.placements if p.role == "degree")
+    assert degree.advance == 3
+    assert not any(p.role == "decimal" for p in layout.placements)
+    surface = RegionSurface(90, 10)
+    render_system_metric(surface, settings, ctx)
+    mask = surface.foreground_mask()
+    assert {
+        (x, y) for y in range(layout.glyph_height) for x in range(3)
+        if mask[(degree.origin_y + y) * 90 + degree.origin_x + x]
+    } == {(0, 0), (1, 0), (0, 1), (1, 1)}

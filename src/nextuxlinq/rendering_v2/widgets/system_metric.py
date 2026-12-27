@@ -61,7 +61,7 @@ _PERCENT_ROWS = {
 
 @lru_cache(maxsize=1)
 def _metric_font_registry() -> FontRegistry:
-    """Extend the shared built-ins with the canonical ASCII percent suffix only.
+    """Derive metric fonts with a percent suffix and compact degree mark.
 
     The derived registry is built once per process and reused. ``FontDefinition``
     copies every supplied glyph mapping into a private dictionary exposed as a
@@ -71,6 +71,12 @@ def _metric_font_registry() -> FontRegistry:
     definitions = []
     for definition in create_builtin_font_registry().definitions:
         glyphs = dict(definition.glyphs)
+        # Four lit pixels instead of the full 3x3 ring. Retain the
+        # three-column cell (one blank trailing column) for stable fit,
+        # spacing and compatibility with existing temperature layouts.
+        glyphs["°"] = GlyphBitmap.from_strings(
+            ("110", "110") + ("000",) * (definition.glyph_height - 2)
+        )
         if "%" not in glyphs:
             rows = _PERCENT_ROWS[definition.glyph_height]
             if definition.glyph_height == 7 and max(

@@ -82,7 +82,7 @@ def metric(item):
     name = {'1': 'CPU', '2': 'GPU'}[source]
     return name, dict(metric=name.lower()+'_temperature', display_mode='label_and_value', label=name[0],
         color=rgb(item.attrib['color1']), font='3x5', horizontal_alignment='center',
-        vertical_alignment='center', overflow='error', precision=1, unavailable_text='--', temperature_unit='degree_only')
+        vertical_alignment='center', overflow='error', precision=0, unavailable_text='--', temperature_unit='degree_only')
 
 
 def bar(item, settings, border=False):
