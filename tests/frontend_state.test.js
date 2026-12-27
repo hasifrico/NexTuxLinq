@@ -106,6 +106,11 @@ const widgetMetadata = {
       },
       minimum_width: 15, minimum_height: 10,
     },
+    {
+      type: "animated_sprite", label: "Animated Sprite",
+      default_settings: {frame_data: "12/21|21/12", palette: "#00FF96,#FF00C8", frame_ms: 500},
+      minimum_width: 1, minimum_height: 1,
+    },
   ],
   metric_definitions: [
     {id: "cpu_usage", label: "CPU Usage", default_label: "CPU", group: "System",
@@ -2535,10 +2540,10 @@ test("content preview value-only action changes only the local draft", async () 
   );
 });
 
-test("widget selection uses exactly eight canonical defaults", () => {
+test("widget selection uses exactly nine canonical defaults", () => {
   assert.deepEqual(freeLayout.WIDGET_TYPES, [
     "blank", "clock", "static_text", "scrolling_text", "date",
-    "system_metric", "metric_bar", "built_in_icon",
+    "system_metric", "metric_bar", "built_in_icon", "animated_sprite",
   ]);
   const defaults = freeLayout.widgetDefaultMap(widgetMetadata);
   const source = freeRegion({
@@ -3289,4 +3294,12 @@ test("selection clears only for unused canvas, deletion, or missing profile regi
   fixture.windowListeners.pointerup({pointerId: 3});
   fixture.elements.get("#fl-delete-region").dispatch("click");
   assert.equal(fixture.editor.state.selectedRegionId, null);
+});
+
+test("animated sprite validates bounded rectangular palette-indexed frames", () => {
+  const settings = {...freeLayout.widgetDefaultMap(widgetMetadata).animated_sprite};
+  assert.equal(freeLayout.validateWidgetSettings({type: "animated_sprite", settings}, widgetMetadata), null);
+  for (const [field, value] of [["frame_ms", 199], ["palette", "red"], ["frame_data", "12/2"], ["frame_data", "3"], ["frame_data", "1|11"]]) {
+    assert.equal(freeLayout.validateWidgetSettings({type: "animated_sprite", settings: {...settings, [field]: value}}, widgetMetadata), field);
+  }
 });

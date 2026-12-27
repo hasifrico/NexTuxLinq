@@ -33,6 +33,7 @@ from nextuxlinq.rendering_v2.update_policy import (
     policy_has_animated_content,
 )
 from nextuxlinq.widget_models import (
+    AnimatedSpriteSettings,
     BlankSettings,
     BuiltInIconSettings,
     CANONICAL_WIDGET_SETTINGS_MODELS,
@@ -110,6 +111,7 @@ def canonical_defaults() -> dict[WidgetType, object]:
         WidgetType.SYSTEM_METRIC: SystemMetricSettings(),
         WidgetType.METRIC_BAR: MetricBarSettings(),
         WidgetType.BUILT_IN_ICON: BuiltInIconSettings(),
+        WidgetType.ANIMATED_SPRITE: AnimatedSpriteSettings(),
     }
 
 
@@ -160,16 +162,16 @@ def blank_definition(**changes: object) -> WidgetDefinition:
     return WidgetDefinition(**values)  # type: ignore[arg-type]
 
 
-def test_registry_contains_eight_canonical_definitions_in_stable_order() -> None:
+def test_registry_contains_nine_canonical_definitions_in_stable_order() -> None:
     registry = create_widget_registry()
 
     assert tuple(
         definition.widget_type for definition in registry.definitions
     ) == tuple(WidgetType)
-    assert len(registry.definitions) == 8
+    assert len(registry.definitions) == 9
     assert len(
         {definition.widget_type for definition in registry.definitions}
-    ) == 8
+    ) == 9
     for definition in registry.definitions:
         assert definition.settings_model is (
             CANONICAL_WIDGET_SETTINGS_MODELS[definition.widget_type]
@@ -300,6 +302,7 @@ def test_minimum_geometry_is_editor_guidance_only() -> None:
         WidgetType.SYSTEM_METRIC: (1, 5),
         WidgetType.METRIC_BAR: (1, 1),
         WidgetType.BUILT_IN_ICON: (15, 10),
+        WidgetType.ANIMATED_SPRITE: (1, 1),
     }
 
 

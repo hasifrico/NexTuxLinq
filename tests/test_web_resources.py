@@ -194,7 +194,7 @@ def test_visual_editor_layout_has_safe_responsive_sizing() -> None:
     assert 'class="editor-workspace"' in page
     assert 'class="region-inspector"' in page
     assert 'class="geometry-grid"' in page
-    assert page.count('data-widget-panel="') == 8
+    assert page.count('data-widget-panel="') == 9
     assert ".editor-workspace {" in css
     workspace = css.split(".editor-workspace {", 1)[1].split("}", 1)[0]
     assert "grid-template-columns: minmax(0, 1fr);" in workspace

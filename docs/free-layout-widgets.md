@@ -215,3 +215,35 @@ arbitrary 90×10 profiles through the canonical API and keeps draft validation
 separate from Apply and Save. See
 [Visual free-layout editor](free-layout-editor.md) and
 [Phase 4 backend activation](phase4-backend.md).
+
+## Animated Sprite (experimental)
+
+Animated Sprite uses palette-indexed native pixels without executing code or
+reading assets from the daemon. Frames are serialized with `/` between rows and
+`|` between frames. `.` is transparent; `1`–`8` select the corresponding RGB
+palette entry. The comma-separated palette contains one to eight `#RRGGBB`
+colors. All frames have identical dimensions (up to 90×10), with at most 16
+frames and 6000 encoded characters. The interval is an integer 200–5000 ms.
+Artwork is centered, never scaled, and must fit its region. Its colors are not
+modified by Foreground Rainbow. Animation uses the shared continuous render
+policy and existing preview loop; actual frame delivery is limited by the
+configured daemon FPS and device bandwidth.
+
+For the three known Windows presets (Cats, Cats CPU GPU, Bottom Line), use
+`scripts/convert_windows_matrix900.py` with the extracted Matrix900 XML and
+locally recovered `unit.js` as data. The script reads JSON sprite objects without
+executing JavaScript; no vendor artwork is bundled. For example:
+
+```console
+python scripts/convert_windows_matrix900.py matrix900-presets.xml unit.js converted --fit-cats
+```
+
+The output directory must not already exist. Import each generated JSON profile
+individually; preview before applying. `--fit-cats` removes clipping in the
+narrow three-cat layout, and `--front-origin` changes slot orientation if needed.
+Animation intervals and step direction/speed are approximations. The temperature
+bars remain separate from the labels rather than reproducing the original
+combined background/gradient indicators. Only the observed XML signatures are
+supported. Keep original assets and derived artwork local. Back up the existing
+configuration before saving a profile with the new widget: older builds cannot
+parse the new widget type even though the enclosing schema is still v2.

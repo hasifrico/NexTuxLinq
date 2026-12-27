@@ -18,6 +18,7 @@ from nextuxlinq.rendering_v2.update_policy import (
 )
 from nextuxlinq.system_metrics import SystemMetricsSnapshot
 from nextuxlinq.widget_models import (
+    AnimatedSpriteSettings,
     BarDirection,
     BarOrientation,
     BlankSettings,
@@ -332,6 +333,7 @@ def render_blank(
 
 def create_widget_registry() -> WidgetRegistry:
     """Create a fresh deterministic registry of all canonical widgets."""
+    from nextuxlinq.rendering_v2.widgets.animated_sprite import render_animated_sprite
     from nextuxlinq.rendering_v2.widgets.clock import render_clock
     from nextuxlinq.rendering_v2.widgets.built_in_icon import render_built_in_icon
     from nextuxlinq.rendering_v2.widgets.date import render_date
@@ -478,6 +480,18 @@ def create_widget_registry() -> WidgetRegistry:
             ),
             minimum_width=15,
             minimum_height=10,
+        ),
+        WidgetDefinition(
+            widget_type=WidgetType.ANIMATED_SPRITE,
+            display_label="Animated Sprite",
+            settings_model=AnimatedSpriteSettings,
+            default_settings=AnimatedSpriteSettings(),
+            renderer=render_animated_sprite,
+            update_policy_resolver=UpdatePolicyResolver.fixed(
+                AnimatedSpriteSettings, UpdatePolicy.CONTINUOUS
+            ),
+            minimum_width=1,
+            minimum_height=1,
         ),
     )
     return WidgetRegistry(definitions)  # type: ignore[arg-type]

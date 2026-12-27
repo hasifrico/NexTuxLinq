@@ -76,6 +76,7 @@ from nextuxlinq.widget_models import (
     ScrollingTextSettings,
     StaticTextSettings,
     SystemMetricSettings,
+    AnimatedSpriteSettings,
     WidgetType,
 )
 
@@ -1494,6 +1495,8 @@ class NexTuxLinqService:
             if guidance is not None:
                 return guidance.minimum_width, guidance.minimum_height
             return None, None
+        if isinstance(region.widget.settings, AnimatedSpriteSettings):
+            return region.widget.settings.dimensions
         definition = self._widget_registry.resolve(region.widget.type)
         if definition.minimum_width is not None and definition.minimum_height is not None:
             return definition.minimum_width, definition.minimum_height
@@ -1644,6 +1647,8 @@ class NexTuxLinqService:
             assert metrics_snapshot is not None
             value = metrics_snapshot.value(settings.metric)
             current_output = None if value is None else f"{value:g}"
+        elif isinstance(settings, AnimatedSpriteSettings):
+            current_output = "Animated Sprite"
         elif region.widget.type is WidgetType.BUILT_IN_ICON:
             current_output = "CachyOS Logo"
         else:

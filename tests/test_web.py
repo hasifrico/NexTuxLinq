@@ -367,9 +367,10 @@ def test_free_layout_metadata_exposes_canonical_widget_defaults(
         "system_metric",
         "metric_bar",
         "built_in_icon",
+        "animated_sprite",
     ]
     assert definitions[0]["default_settings"] == {}
-    assert definitions[-1]["default_settings"] == {
+    assert definitions[-2]["default_settings"] == {
         "icon": "cachyos",
         "horizontal_alignment": "center",
         "vertical_alignment": "center",

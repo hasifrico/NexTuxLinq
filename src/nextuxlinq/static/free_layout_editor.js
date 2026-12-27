@@ -36,6 +36,7 @@
     "system_metric",
     "metric_bar",
     "built_in_icon",
+    "animated_sprite",
   ]);
   const REGION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
   const PROFILE_ID = /^[A-Za-z0-9_-]{1,32}$/;
@@ -415,6 +416,18 @@
       && settings.content.length <= 64
     );
     if (widget.type === "blank") return Object.keys(settings).length ? "settings" : null;
+    if (widget.type === "animated_sprite") {
+      if (typeof settings.palette !== "string" || settings.palette.length > 63) return "palette";
+      const colors = settings.palette.split(",");
+      if (colors.length < 1 || colors.length > 8 || !colors.every(c => COLOR.test(c))) return "palette";
+      if (!Number.isInteger(settings.frame_ms) || settings.frame_ms < 200 || settings.frame_ms > 5000) return "frame_ms";
+      if (typeof settings.frame_data !== "string" || settings.frame_data.length < 1 || settings.frame_data.length > 6000) return "frame_data";
+      const frames = settings.frame_data.split("|").map(f => f.split("/"));
+      const height = frames[0].length, width = frames[0][0].length;
+      const alphabet = new Set("." + "12345678".slice(0, colors.length));
+      if (frames.length > 16 || height > 10 || width < 1 || width > 90 || frames.some(f => f.length !== height || f.some(row => row.length !== width || [...row].some(c => !alphabet.has(c))))) return "frame_data";
+      return null;
+    }
     if (widget.type === "built_in_icon") {
       const iconIds = new Set(
         (metadata.built_in_icon_definitions || []).map((item) => item.id),
@@ -1736,7 +1749,7 @@
           : "Foreground Rainbow overrides this color while the effect is active.";
         elements.foregroundEffectNote.hidden = !(
           foregroundRainbowActive(activeProfile())
-          && !["blank", "built_in_icon"].includes(region.widget.type)
+          && !["blank", "built_in_icon", "animated_sprite"].includes(region.widget.type)
         );
       }
       void refreshContentPreview(region);

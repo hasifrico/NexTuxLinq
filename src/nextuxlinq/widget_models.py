@@ -103,6 +103,7 @@ class WidgetType(StrEnum):
     SYSTEM_METRIC = "system_metric"
     METRIC_BAR = "metric_bar"
     BUILT_IN_ICON = "built_in_icon"
+    ANIMATED_SPRITE = "animated_sprite"
 
 
 class BuiltInIconId(StrEnum):
@@ -712,6 +713,55 @@ class BuiltInIconSettings:
         }
 
 
+@dataclass(frozen=True, slots=True)
+class AnimatedSpriteSettings:
+    """Bounded palette-indexed pixel frames; no filesystem or executable data."""
+
+    frame_data: str = "12/21|21/12"
+    palette: str = "#00FF96,#FF00C8"
+    frame_ms: int = 500
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.palette, str) or len(self.palette) > 63:
+            raise ValueError("sprite palette must contain one to eight RGB colors.")
+        colors = self.palette.split(",")
+        if not 1 <= len(colors) <= 8:
+            raise ValueError("sprite palette must contain one to eight RGB colors.")
+        object.__setattr__(self, "palette", ",".join(normalize_color(c, "palette") for c in colors))
+        ms = _strict_integer(self.frame_ms, "frame_ms")
+        if not 200 <= ms <= 5000:
+            raise ValueError("frame_ms must be between 200 and 5000.")
+        if not isinstance(self.frame_data, str) or not 1 <= len(self.frame_data) <= 6000:
+            raise ValueError("sprite frame_data must contain 1 to 6000 characters.")
+        frames = self.frame_data.split("|")
+        if not 1 <= len(frames) <= 16:
+            raise ValueError("sprite must contain one to sixteen frames.")
+        width = len(frames[0].split("/")[0])
+        height = len(frames[0].split("/"))
+        if not 1 <= width <= 90 or not 1 <= height <= 10:
+            raise ValueError("sprite dimensions must fit 90x10 pixels.")
+        alphabet = set("." + "12345678"[:len(colors)])
+        for frame in frames:
+            rows = frame.split("/")
+            if len(rows) != height or any(len(row) != width or not set(row) <= alphabet for row in rows):
+                raise ValueError("sprite frames must be equal rectangular grids using palette indices or dots.")
+
+    @property
+    def dimensions(self) -> tuple[int, int]:
+        rows = self.frame_data.split("|", 1)[0].split("/")
+        return len(rows[0]), len(rows)
+
+    @classmethod
+    def from_dict(cls, raw: object) -> AnimatedSpriteSettings:
+        values = _mapping(raw, "animated_sprite settings")
+        allowed = {"frame_data", "palette", "frame_ms"}
+        _fields(values, allowed, "animated_sprite settings")
+        return cls(**{key: values[key] for key in allowed})  # type: ignore[arg-type]
+
+    def to_dict(self) -> dict[str, object]:
+        return {"frame_data": self.frame_data, "palette": self.palette, "frame_ms": self.frame_ms}
+
+
 WidgetSettings: TypeAlias = (
     BlankSettings
     | ClockSettings
@@ -721,6 +771,7 @@ WidgetSettings: TypeAlias = (
     | SystemMetricSettings
     | MetricBarSettings
     | BuiltInIconSettings
+    | AnimatedSpriteSettings
 )
 
 CANONICAL_WIDGET_SETTINGS_MODELS: Mapping[
@@ -735,6 +786,7 @@ CANONICAL_WIDGET_SETTINGS_MODELS: Mapping[
         WidgetType.SYSTEM_METRIC: SystemMetricSettings,
         WidgetType.METRIC_BAR: MetricBarSettings,
         WidgetType.BUILT_IN_ICON: BuiltInIconSettings,
+        WidgetType.ANIMATED_SPRITE: AnimatedSpriteSettings,
     }
 )
 """Immutable discriminator-to-settings-model mapping used by schema v2."""
