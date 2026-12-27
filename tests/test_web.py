@@ -1789,17 +1789,19 @@ def test_frontend_and_local_assets_are_self_contained(api_client) -> None:
                 await async_client.get("/"),
                 await async_client.get("/static/app.css"),
                 await async_client.get("/static/app.js"),
+                await async_client.get("/static/settings_ui.js"),
                 await async_client.get(
                     "/static/free_layout_editor.js"
                 ),
             )
 
-    page, css, javascript, editor = asyncio.run(fetch_assets())
+    page, css, javascript, settings_ui, editor = asyncio.run(fetch_assets())
 
     assert (
         page.status_code
         == css.status_code
         == javascript.status_code
+        == settings_ui.status_code
         == editor.status_code
         == 200
     )
@@ -1807,7 +1809,9 @@ def test_frontend_and_local_assets_are_self_contained(api_client) -> None:
     assert 'name="application-name"' in page.text
     assert 'aria-live="polite"' in page.text
     assert "A 90 by 10 pixel viewer-perspective preview" in page.text
-    assert "Free-layout editor" in page.text
+    assert "Display layout" in page.text
+    assert '/static/settings_ui.js' in page.text
+    assert "NexTuxSettingsUI" in settings_ui.text
     assert "createEditor" in editor.text
     assert "https://" not in page.text
     assert "http://" not in javascript.text

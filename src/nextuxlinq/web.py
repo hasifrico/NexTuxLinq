@@ -600,6 +600,13 @@ def create_app(
             media_type="text/javascript",
         )
 
+    @app.get("/static/settings_ui.js", include_in_schema=False)
+    async def settings_ui_javascript() -> Response:
+        return Response(
+            (PACKAGE_DIRECTORY / "static" / "settings_ui.js").read_bytes(),
+            media_type="text/javascript",
+        )
+
     @app.get("/static/free_layout_editor.js", include_in_schema=False)
     async def free_layout_javascript() -> Response:
         return Response(

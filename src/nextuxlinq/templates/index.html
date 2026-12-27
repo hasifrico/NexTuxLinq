@@ -53,10 +53,139 @@
     </section>
 
     <div id="free-layout-root">
+      <section aria-labelledby="profile-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="profile-heading">Profile</h2>
+            <p>Changes remain a local draft until Apply.</p>
+          </div>
+          <strong id="fl-editor-state" class="editor-state">Loading</strong>
+        </div>
+        <div class="compact-controls">
+          <label>Profile
+            <select id="fl-profile" aria-label="Active draft profile"></select>
+          </label>
+          <label>Canvas background
+            <span class="hex-color-control" data-color-control
+                  data-color-target="canvas_background">
+              <input id="fl-canvas-background" class="color-swatch"
+                     type="color" value="#000000"
+                     aria-label="Canvas background color picker">
+              <input class="color-hex" data-color-hex type="text"
+                     value="#000000" maxlength="7" inputmode="text"
+                     pattern="#[0-9A-Fa-f]{6}" autocomplete="off"
+                     spellcheck="false"
+                     aria-label="Canvas background hexadecimal color"
+                     aria-describedby="fl-validation-errors">
+            </span>
+          </label>
+          <label>Brightness
+            <select id="fl-brightness">
+              <option value="">Leave unchanged</option>
+              <option value="10">10%</option><option value="20">20%</option>
+              <option value="30">30%</option><option value="40">40%</option>
+              <option value="50">50%</option><option value="60">60%</option>
+              <option value="70">70%</option><option value="80">80%</option>
+              <option value="90">90%</option><option value="100">100%</option>
+            </select>
+          </label>
+          <fieldset class="display-effect-controls">
+            <legend>Display effect</legend>
+            <div class="display-effect-grid">
+              <label>Effect
+                <select id="fl-effect-mode"></select>
+              </label>
+              <div id="fl-effect-settings" class="display-effect-settings" hidden>
+                <label>Direction
+                  <select id="fl-effect-direction"></select>
+                </label>
+                <label>Speed
+                  <span class="input-with-unit">
+                    <input id="fl-effect-speed" type="number"
+                           inputmode="decimal" aria-describedby="fl-effect-description">
+                    <span>cycles/s</span>
+                  </span>
+                </label>
+                <p id="fl-effect-description" class="field-help"></p>
+              </div>
+            </div>
+          </fieldset>
+          <div class="profile-actions" aria-label="Profile actions">
+            <button type="button" data-profile-action="create">New</button>
+            <button type="button" data-profile-action="duplicate">Duplicate</button>
+            <button type="button" data-profile-action="rename">Rename</button>
+            <button type="button" data-profile-action="delete">Delete</button>
+            <button id="fl-presets" type="button">Layout library</button>
+            <button id="fl-import-profile" type="button">Import</button>
+            <button id="fl-import-windows" type="button">Import Windows</button>
+            <button id="fl-export-profile" type="button">Export</button>
+            <input id="fl-profile-file" type="file" accept="application/json,.json" hidden>
+          </div>
+        </div>
+        <div id="fl-windows-import-panel" hidden class="preset-browser">
+          <h3>Import Matrix900 Windows presets</h3>
+          <p>Choose the recovered matrix900-presets.xml (or configs.xml) and unit.js. Supported profiles are added as local drafts. Animation timing and layouts are approximations.</p>
+          <label>Windows XML <input id="fl-windows-xml" type="file" accept=".xml"></label>
+          <label>Recovered unit.js <input id="fl-windows-unit" type="file" accept=".js"></label>
+          <button id="fl-windows-import-submit" type="button">Convert and inspect profiles</button>
+        </div>
+        <div id="fl-preset-browser" class="preset-browser" hidden
+             aria-labelledby="fl-preset-heading">
+          <h3 id="fl-preset-heading">Layout library · built-in presets</h3>
+          <div id="fl-preset-list" class="preset-list" role="listbox"
+               aria-label="Built-in profile presets"></div>
+          <div class="actions">
+            <button id="fl-create-preset" type="button">Create profile from preset</button>
+            <button id="fl-preview-preset" type="button">Preview preset</button>
+            <button id="fl-cancel-preset" type="button">Cancel</button>
+          </div>
+        </div>
+        <details class="profile-advanced">
+          <summary>Configuration import, export, and backups</summary>
+          <div class="advanced-actions">
+            <button id="fl-export-config" type="button">Export full configuration</button>
+            <button id="fl-import-config" type="button">Import full configuration</button>
+            <input id="fl-config-file" type="file" accept="application/json,.json" hidden>
+            <button id="fl-create-backup" type="button">Create backup</button>
+            <label>Managed backup
+              <select id="fl-backup-select" aria-label="Managed backup"></select>
+            </label>
+            <button id="fl-restore-backup" type="button">Restore backup</button>
+            <button id="fl-delete-backup" type="button">Delete backup</button>
+          </div>
+          <p class="field-help">Imports and restores become local drafts. Apply and Save remain separate.</p>
+        </details>
+      </section>
+
+      <section aria-labelledby="preview-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="preview-heading">Display preview</h2>
+            <p>Viewer perspective, matching how the installed Matrix900 is seen.</p>
+          </div>
+          <span id="fl-preview-state">Waiting for validation</span>
+        </div>
+        <div class="canvas-shell">
+          <canvas id="draft-preview" width="90" height="10">
+            A 90 by 10 pixel viewer-perspective preview.
+          </canvas>
+        </div>
+      </section>
+
+      <div class="editor-actionbar" role="region" aria-label="Display actions">
+        <div class="actions">
+          <button id="fl-validate" type="button">Validate draft</button>
+          <button id="fl-apply" type="button">Apply to screen</button>
+          <button id="fl-save" type="button" class="primary">Save applied configuration</button>
+          <button id="fl-reload" type="button">Discard draft</button>
+        </div>
+        <p id="fl-editor-message" class="message" role="status"
+           aria-live="polite"></p>
+      </div>
       <section aria-labelledby="editor-heading">
         <div class="section-heading">
           <div>
-            <h2 id="editor-heading">Free-layout editor</h2>
+            <h2 id="editor-heading">Display layout</h2>
             <p>Viewer perspective: Rear is left and Front is right.</p>
           </div>
           <span>90 × 10 integer pixels</span>
@@ -85,7 +214,7 @@
 
           <aside id="fl-region-inspector" class="region-inspector"
                  aria-labelledby="inspector-heading">
-            <h3 id="inspector-heading">Selected region</h3>
+            <h3 id="inspector-heading">Widget settings</h3>
             <p id="fl-no-selection">Select a region to edit it.</p>
             <div id="fl-selected-region" hidden>
               <div id="fl-region-validation-details"
@@ -133,61 +262,6 @@
                 </label>
               </div>
 
-              <fieldset>
-                <legend>Region background effect</legend>
-                <label>Effect <select id="fl-region-effect-mode">
-                  <option value="none">Off</option><option value="rainbow">Rainbow</option>
-                  <option value="breathing">Breathing</option><option value="wave">Wave</option>
-                  <option value="two_tone">Two-tone</option><option value="fade">Colour fade</option>
-                </select></label>
-                <div id="fl-region-effect-settings" hidden>
-                  <label>Colour A
-                    <span class="hex-color-control" data-color-control data-color-target="region_effect_a">
-                      <input id="fl-region-effect-a" class="color-swatch" type="color" value="#00ff64" aria-label="Region effect colour A picker">
-                      <input class="color-hex" data-color-hex type="text" value="#00ff64" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Region effect colour A hexadecimal" aria-describedby="fl-validation-errors">
-                    </span>
-                  </label>
-                  <label>Colour B
-                    <span class="hex-color-control" data-color-control data-color-target="region_effect_b">
-                      <input id="fl-region-effect-b" class="color-swatch" type="color" value="#c800ff" aria-label="Region effect colour B picker">
-                      <input class="color-hex" data-color-hex type="text" value="#c800ff" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Region effect colour B hexadecimal" aria-describedby="fl-validation-errors">
-                    </span>
-                  </label>
-                  <label>Speed (cycles/s) <input id="fl-region-effect-speed" type="number" min="0" max="2" step="0.05"></label>
-                  <label>Intensity <input id="fl-region-effect-intensity" type="number" min="0" max="1" step="0.05"></label>
-                  <label>Direction <select id="fl-region-effect-direction">
-                    <option value="rear_to_front">Viewer left to right</option>
-                    <option value="front_to_rear">Viewer right to left</option>
-                  </select></label>
-                  <p class="field-help">Background only; widget pixels retain their colours. Direction applies to rainbow, wave and two-tone. Rainbow ignores both colours; breathing uses A only. Opaque widgets may cover the effect. Use a low intensity for readable text.</p>
-                </div>
-              </fieldset>
-
-              <fieldset>
-                <legend>Geometry</legend>
-                <div class="geometry-grid">
-                  <label>X <input id="fl-x" data-region-field="x" type="text"
-                                  inputmode="numeric" pattern="[0-9]+"></label>
-                  <label>Y <input id="fl-y" data-region-field="y" type="text"
-                                  inputmode="numeric" pattern="[0-9]+"></label>
-                  <label>Width <input id="fl-width" data-region-field="width"
-                                      type="text" inputmode="numeric"
-                                      pattern="[0-9]+"></label>
-                  <label>Height <input id="fl-height" data-region-field="height"
-                                       type="text" inputmode="numeric"
-                                       pattern="[0-9]+"></label>
-                </div>
-                <div class="helper-actions" aria-label="Geometry helpers">
-                  <button type="button" data-geometry-helper="full_width">Full width</button>
-                  <button type="button" data-geometry-helper="half_width">Half width</button>
-                  <button type="button" data-geometry-helper="full_height">Full height</button>
-                  <button type="button" data-geometry-helper="top_half">Top half</button>
-                  <button type="button" data-geometry-helper="bottom_half">Bottom half</button>
-                  <button type="button" data-geometry-helper="viewer_left">Viewer left half</button>
-                  <button type="button" data-geometry-helper="viewer_right">Viewer right half</button>
-                </div>
-              </fieldset>
-
               <div id="fl-widget-settings">
                 <fieldset data-widget-panel="blank">
                   <legend>Nothing / Gap</legend>
@@ -209,6 +283,7 @@
                   <label>Movement speed (pixels per second)
                     <input data-setting="pixels_per_second" data-kind="integer" type="number" min="1" max="30" step="1">
                   </label>
+                  <details class="region-advanced"><summary>Sprite artwork (advanced)</summary>
                   <label>Palette (comma-separated #RRGGBB)
                     <input data-setting="palette" type="text" maxlength="63">
                   </label>
@@ -216,6 +291,7 @@
                     <textarea data-setting="frame_data" rows="5" maxlength="6000" spellcheck="false"></textarea>
                   </label>
                   <p class="field-help">Use . for transparent pixels, 1–8 for palette colors. All frames must be the same size. Native pixels, centered or wrapped horizontally without scaling; colors are unaffected by Foreground Rainbow.</p>
+                  </details>
                 </fieldset>
 
                 <fieldset data-widget-panel="built_in_icon" hidden>
@@ -498,9 +574,9 @@
                       <option value="off">Off</option><option value="solid">Solid</option>
                       <option value="gradient">Gradient</option>
                     </select></label>
-                    <label>Bar minimum <input data-setting="bar_minimum" data-kind="number" type="number" step="0.1"></label>
-                    <label>Bar maximum <input data-setting="bar_maximum" data-kind="number" type="number" step="0.1"></label>
-                    <label>Bar color
+                    <label data-background-bar-field>Bar minimum <input data-setting="bar_minimum" data-kind="number" type="number" step="0.1"></label>
+                    <label data-background-bar-field>Bar maximum <input data-setting="bar_maximum" data-kind="number" type="number" step="0.1"></label>
+                    <label data-background-bar-field>Bar color
                       <span class="hex-color-control" data-color-control data-color-setting="bar_color">
                         <input class="color-swatch" type="color" aria-label="Background bar color picker">
                         <input class="color-hex" data-color-hex type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Background bar hexadecimal color" aria-describedby="fl-validation-errors">
@@ -629,6 +705,64 @@
                   Foreground Rainbow overrides this color while the effect is active.
                 </p>
               </div>
+              <details class="region-advanced">
+                <summary>Region effects &amp; geometry</summary>
+              <fieldset>
+                <legend>Region background effect</legend>
+                <label>Effect <select id="fl-region-effect-mode">
+                  <option value="none">Off</option><option value="rainbow">Rainbow</option>
+                  <option value="breathing">Breathing</option><option value="wave">Wave</option>
+                  <option value="two_tone">Two-tone</option><option value="fade">Colour fade</option>
+                </select></label>
+                <div id="fl-region-effect-settings" hidden>
+                  <label>Colour A
+                    <span class="hex-color-control" data-color-control data-color-target="region_effect_a">
+                      <input id="fl-region-effect-a" class="color-swatch" type="color" value="#00ff64" aria-label="Region effect colour A picker">
+                      <input class="color-hex" data-color-hex type="text" value="#00ff64" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Region effect colour A hexadecimal" aria-describedby="fl-validation-errors">
+                    </span>
+                  </label>
+                  <label>Colour B
+                    <span class="hex-color-control" data-color-control data-color-target="region_effect_b">
+                      <input id="fl-region-effect-b" class="color-swatch" type="color" value="#c800ff" aria-label="Region effect colour B picker">
+                      <input class="color-hex" data-color-hex type="text" value="#c800ff" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Region effect colour B hexadecimal" aria-describedby="fl-validation-errors">
+                    </span>
+                  </label>
+                  <label>Speed (cycles/s) <input id="fl-region-effect-speed" type="number" min="0" max="2" step="0.05"></label>
+                  <label>Intensity <input id="fl-region-effect-intensity" type="number" min="0" max="1" step="0.05"></label>
+                  <label>Direction <select id="fl-region-effect-direction">
+                    <option value="rear_to_front">Viewer left to right</option>
+                    <option value="front_to_rear">Viewer right to left</option>
+                  </select></label>
+                  <p class="field-help">Background only; widget pixels retain their colours. Direction applies to rainbow, wave and two-tone. Rainbow ignores both colours; breathing uses A only. Opaque widgets may cover the effect. Use a low intensity for readable text.</p>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Geometry</legend>
+                <div class="geometry-grid">
+                  <label>X <input id="fl-x" data-region-field="x" type="text"
+                                  inputmode="numeric" pattern="[0-9]+"></label>
+                  <label>Y <input id="fl-y" data-region-field="y" type="text"
+                                  inputmode="numeric" pattern="[0-9]+"></label>
+                  <label>Width <input id="fl-width" data-region-field="width"
+                                      type="text" inputmode="numeric"
+                                      pattern="[0-9]+"></label>
+                  <label>Height <input id="fl-height" data-region-field="height"
+                                       type="text" inputmode="numeric"
+                                       pattern="[0-9]+"></label>
+                </div>
+                <div class="helper-actions" aria-label="Geometry helpers">
+                  <button type="button" data-geometry-helper="full_width">Full width</button>
+                  <button type="button" data-geometry-helper="half_width">Half width</button>
+                  <button type="button" data-geometry-helper="full_height">Full height</button>
+                  <button type="button" data-geometry-helper="top_half">Top half</button>
+                  <button type="button" data-geometry-helper="bottom_half">Bottom half</button>
+                  <button type="button" data-geometry-helper="viewer_left">Viewer left half</button>
+                  <button type="button" data-geometry-helper="viewer_right">Viewer right half</button>
+                </div>
+              </fieldset>
+
+              </details>
               <section id="fl-content-preview" class="content-preview"
                        aria-labelledby="fl-content-preview-heading">
                 <h4 id="fl-content-preview-heading">Content preview</h4>
@@ -656,142 +790,15 @@
         </div>
       </section>
 
-      <section aria-labelledby="preview-heading">
-        <div class="section-heading">
-          <div>
-            <h2 id="preview-heading">Physical display preview</h2>
-            <p>Viewer perspective, matching how the installed Matrix900 is seen.</p>
-          </div>
-          <span id="fl-preview-state">Waiting for validation</span>
-        </div>
-        <div class="canvas-shell">
-          <canvas id="draft-preview" width="90" height="10">
-            A 90 by 10 pixel viewer-perspective preview.
-          </canvas>
-        </div>
-      </section>
-
-      <section aria-labelledby="profile-heading">
-        <div class="section-heading">
-          <div>
-            <h2 id="profile-heading">Profile</h2>
-            <p>Changes remain a local draft until Apply.</p>
-          </div>
-          <strong id="fl-editor-state" class="editor-state">Loading</strong>
-        </div>
-        <div class="compact-controls">
-          <label>Profile
-            <select id="fl-profile" aria-label="Active draft profile"></select>
-          </label>
-          <label>Canvas background
-            <span class="hex-color-control" data-color-control
-                  data-color-target="canvas_background">
-              <input id="fl-canvas-background" class="color-swatch"
-                     type="color" value="#000000"
-                     aria-label="Canvas background color picker">
-              <input class="color-hex" data-color-hex type="text"
-                     value="#000000" maxlength="7" inputmode="text"
-                     pattern="#[0-9A-Fa-f]{6}" autocomplete="off"
-                     spellcheck="false"
-                     aria-label="Canvas background hexadecimal color"
-                     aria-describedby="fl-validation-errors">
-            </span>
-          </label>
-          <label>Brightness
-            <select id="fl-brightness">
-              <option value="">Leave unchanged</option>
-              <option value="10">10%</option><option value="20">20%</option>
-              <option value="30">30%</option><option value="40">40%</option>
-              <option value="50">50%</option><option value="60">60%</option>
-              <option value="70">70%</option><option value="80">80%</option>
-              <option value="90">90%</option><option value="100">100%</option>
-            </select>
-          </label>
-          <fieldset class="display-effect-controls">
-            <legend>Display effect</legend>
-            <div class="display-effect-grid">
-              <label>Effect
-                <select id="fl-effect-mode"></select>
-              </label>
-              <div id="fl-effect-settings" class="display-effect-settings" hidden>
-                <label>Direction
-                  <select id="fl-effect-direction"></select>
-                </label>
-                <label>Speed
-                  <span class="input-with-unit">
-                    <input id="fl-effect-speed" type="number"
-                           inputmode="decimal" aria-describedby="fl-effect-description">
-                    <span>cycles/s</span>
-                  </span>
-                </label>
-                <p id="fl-effect-description" class="field-help"></p>
-              </div>
-            </div>
-          </fieldset>
-          <div class="profile-actions" aria-label="Profile actions">
-            <button type="button" data-profile-action="create">New</button>
-            <button type="button" data-profile-action="duplicate">Duplicate</button>
-            <button type="button" data-profile-action="rename">Rename</button>
-            <button type="button" data-profile-action="delete">Delete</button>
-            <button id="fl-presets" type="button">Presets</button>
-            <button id="fl-import-profile" type="button">Import</button>
-            <button id="fl-import-windows" type="button">Import Windows</button>
-            <button id="fl-export-profile" type="button">Export</button>
-            <input id="fl-profile-file" type="file" accept="application/json,.json" hidden>
-          </div>
-        </div>
-        <div id="fl-windows-import-panel" hidden class="preset-browser">
-          <h3>Import Matrix900 Windows presets</h3>
-          <p>Choose the recovered matrix900-presets.xml (or configs.xml) and unit.js. Supported profiles are added as local drafts. Animation timing and layouts are approximations.</p>
-          <label>Windows XML <input id="fl-windows-xml" type="file" accept=".xml"></label>
-          <label>Recovered unit.js <input id="fl-windows-unit" type="file" accept=".js"></label>
-          <button id="fl-windows-import-submit" type="button">Convert and inspect profiles</button>
-        </div>
-        <div id="fl-preset-browser" class="preset-browser" hidden
-             aria-labelledby="fl-preset-heading">
-          <h3 id="fl-preset-heading">Built-in presets</h3>
-          <div id="fl-preset-list" class="preset-list" role="listbox"
-               aria-label="Built-in profile presets"></div>
-          <div class="actions">
-            <button id="fl-create-preset" type="button">Create profile from preset</button>
-            <button id="fl-preview-preset" type="button">Preview preset</button>
-            <button id="fl-cancel-preset" type="button">Cancel</button>
-          </div>
-        </div>
-        <details class="profile-advanced">
-          <summary>Configuration import, export, and backups</summary>
-          <div class="advanced-actions">
-            <button id="fl-export-config" type="button">Export full configuration</button>
-            <button id="fl-import-config" type="button">Import full configuration</button>
-            <input id="fl-config-file" type="file" accept="application/json,.json" hidden>
-            <button id="fl-create-backup" type="button">Create backup</button>
-            <label>Managed backup
-              <select id="fl-backup-select" aria-label="Managed backup"></select>
-            </label>
-            <button id="fl-restore-backup" type="button">Restore backup</button>
-            <button id="fl-delete-backup" type="button">Delete backup</button>
-          </div>
-          <p class="field-help">Imports and restores become local drafts. Apply and Save remain separate.</p>
-        </details>
-      </section>
-
       <section aria-labelledby="validation-heading">
         <div class="section-heading">
           <div>
-            <h2 id="validation-heading">Validate, apply, and save</h2>
+            <h2 id="validation-heading">Draft validation</h2>
             <p>Validation and preview never persist or upload a frame.</p>
           </div>
         </div>
         <ul id="fl-validation-errors" class="validation-errors"
             aria-live="polite"></ul>
-        <div class="actions">
-          <button id="fl-validate" type="button">Validate draft</button>
-          <button id="fl-apply" type="button">Apply</button>
-          <button id="fl-save" type="button" class="primary">Save applied configuration</button>
-          <button id="fl-reload" type="button">Discard draft</button>
-        </div>
-        <p id="fl-editor-message" class="message" role="status"
-           aria-live="polite"></p>
       </section>
     </div>
 
@@ -821,6 +828,7 @@
     </div>
   </main>
   <script src="/static/app.js" defer></script>
+  <script src="/static/settings_ui.js" defer></script>
   <script src="/static/free_layout_editor.js" defer></script>
 </body>
 </html>

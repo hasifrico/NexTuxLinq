@@ -341,14 +341,14 @@ def test_font_controls_are_backend_driven_and_show_resolved_auto_font() -> None:
     assert "AUTO_FONT_PRIORITY" not in editor
 
 
-def test_primary_section_order_places_profile_after_physical_preview() -> None:
+def test_primary_section_order_places_profile_and_preview_before_editor() -> None:
     page, _, _ = _frontend_source()
     editor = _editor_source()
     positions = [
         page.index('id="status-heading"'),
-        page.index('id="editor-heading"'),
-        page.index('id="preview-heading"'),
         page.index('id="profile-heading"'),
+        page.index('id="preview-heading"'),
+        page.index('id="editor-heading"'),
         page.index('id="validation-heading"'),
     ]
     assert positions == sorted(positions)
@@ -460,7 +460,7 @@ def test_metric_dropdowns_are_backend_driven_without_extended_id_duplication() -
     ):
         assert metric_id not in editor
     assert 'id="fl-region-inspector" class="region-inspector"' in page
-    assert page.index('id="preview-heading"') < page.index('id="profile-heading"')
+    assert page.index('id="profile-heading"') < page.index('id="preview-heading"')
 
 
 def test_temperature_unit_control_and_safe_example_are_backend_driven() -> None:
@@ -506,6 +506,7 @@ def test_built_wheel_contains_and_exposes_web_resources(tmp_path: Path) -> None:
         "nextuxlinq/templates/index.html",
         "nextuxlinq/static/app.css",
         "nextuxlinq/static/app.js",
+        "nextuxlinq/static/settings_ui.js",
         "nextuxlinq/static/free_layout_editor.js",
     }
     with zipfile.ZipFile(wheels[0]) as archive:

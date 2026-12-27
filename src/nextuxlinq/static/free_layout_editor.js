@@ -1000,6 +1000,7 @@
       || windowObject.btoa?.bind(windowObject);
     const root = documentObject.querySelector("#free-layout-root");
     const element = (selector) => root.querySelector(selector);
+    let settingsUI = null;
     const elements = {
       profile: element("#fl-profile"),
       canvasBackground: element("#fl-canvas-background"),
@@ -1332,7 +1333,19 @@
         const count = documentObject.createElement("span");
         count.textContent = `${preset.region_count} region${
           preset.region_count === 1 ? "" : "s"}`;
-        button.append(name, description, count);
+        const diagram = documentObject.createElement("span");
+        diagram.className = "preset-layout-diagram";
+        diagram.setAttribute("aria-hidden", "true");
+        for (const region of preset.profile?.regions || []) {
+          const rectangle = documentObject.createElement("span");
+          rectangle.className = "preset-layout-region";
+          rectangle.style.setProperty("--diagram-x", `${logicalToViewerX(region.x, region.width) / CANVAS_WIDTH * 100}%`);
+          rectangle.style.setProperty("--diagram-y", `${region.y / CANVAS_HEIGHT * 100}%`);
+          rectangle.style.setProperty("--diagram-width", `${region.width / CANVAS_WIDTH * 100}%`);
+          rectangle.style.setProperty("--diagram-height", `${region.height / CANVAS_HEIGHT * 100}%`);
+          diagram.append(rectangle);
+        }
+        button.append(diagram, name, description, count);
         button.addEventListener("click", () => {
           state.selectedPresetId = preset.id;
           renderPresetControls();
@@ -1669,6 +1682,11 @@
               state.metadata.temperature_unit_definitions,
             )}`
             : "";
+        }
+      }
+      if (metricPanel && region.widget.type === "system_metric") {
+        for (const field of metricPanel.querySelectorAll("[data-background-bar-field]")) {
+          field.hidden = !settings.background_bar || settings.background_bar === "off";
         }
       }
       const direction = elements.settings.querySelector?.("[data-bar-direction]");
@@ -2012,6 +2030,11 @@
       elements.state.textContent = presentation.label;
       elements.state.className = `editor-state ${presentation.className}`.trim();
       updateButtons();
+      const region = selectedRegion();
+      const metric = state.metadata.metric_definitions?.find(
+        (definition) => definition.id === region?.widget.settings.metric,
+      );
+      settingsUI?.sync(metric, `${state.draft.active_profile}:${region?.id}:${region?.widget.type}`);
     }
 
     function renderPreview(framebufferBase64, label = "Draft") {
@@ -2950,6 +2973,7 @@
     }
 
     function bind() {
+      settingsUI = windowObject.NexTuxSettingsUI?.setup(root, documentObject);
       bindColorControls();
       elements.layer.addEventListener("pointerdown", (event) => {
         const selectedRegionId = selectionForCanvasPointer(
