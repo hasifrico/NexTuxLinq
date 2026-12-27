@@ -87,6 +87,21 @@ def test_direction_and_zero_intensity():
     assert render(region(effect=replace(effect,intensity=0))).logical_framebuffer==bytes(2700)
 
 
+@pytest.mark.parametrize('mode', ['rainbow', 'wave', 'two_tone'])
+@pytest.mark.parametrize('direction,shift', [('rear_to_front', 4), ('front_to_rear', -4)])
+def test_spatial_effect_moves_in_selected_viewer_direction(mode, direction, shift):
+    # Region-local columns are left-to-right in both the preview and the
+    # device framebuffer. A quarter second at 0.5 cycles/s moves 4 of 32 pixels.
+    r = region(x=7, width=32, effect=RegionBackgroundEffect(
+        mode, '#FF0000', '#0000FF', 0.5, direction=direction, intensity=1))
+    first, second = render(r), render(r, time=0.25)
+    for field, start in [('logical_framebuffer', 7), ('device_framebuffer', 90-7-32)]:
+        a, b = getattr(first, field), getattr(second, field)
+        before = [a[(start+x)*3:(start+x+1)*3] for x in range(32)]
+        after = [b[(start+x)*3:(start+x+1)*3] for x in range(32)]
+        assert after == [before[(x-shift) % 32] for x in range(32)]
+
+
 def test_transfer_and_legacy_guard():
     from nextuxlinq.profile_transfer import export_profile, import_profile
     r=region(effect=RegionBackgroundEffect('breathing'))

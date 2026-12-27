@@ -139,8 +139,9 @@ def draw_region_background(surface: RegionSurface, effect: RegionBackgroundEffec
     b = RgbColor.from_schema_color(effect.color_b).to_bytes()
     time_phase = (animation_time * effect.speed) % 1.0
     for x in range(surface.width):
-        viewer_x = surface.width - 1 - x
-        spatial = viewer_x / surface.width
+        # Region-local columns already run left-to-right in viewer order.
+        # The compositor relocates whole regions without mirroring their pixels.
+        spatial = x / surface.width
         phase = (spatial - time_phase if effect.direction is RainbowDirection.REAR_TO_FRONT else spatial + time_phase) % 1.0
         if effect.mode is RegionEffectMode.RAINBOW:
             channels = rainbow_rgb(phase).to_bytes(3, "big")
