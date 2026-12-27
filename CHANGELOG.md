@@ -4,20 +4,24 @@ All notable changes to NexTuxLinq will be documented in this file.
 
 The format is based on Keep a Changelog.
 
-NexTuxLinq has not published a tagged release yet. The package version in
-`pyproject.toml` is `0.1.0` and no version numbers are assigned to the entries
-below, so this file does not claim adherence to Semantic Versioning. Entries
-are grouped as unreleased work and as dated development milestones taken from
-the Git history.
-
 Scope note: every entry below concerns the Phanteks Matrix900 only. No other
 NexLinq display, hub, or accessory is supported or implied, and NexTuxLinq is
 an independent community project with no Phanteks affiliation.
 
 ## [Unreleased]
 
-Work committed after the repository was prepared for public publication
-(`bcfa3b9`, 2026-08-01). Nothing here has been released under a version number.
+## [1.0.0] - 2026-12-27
+
+First official release for the Phanteks Matrix900 on Linux.
+
+### Added
+
+- A local web controller with live previews, saved profiles, layout presets,
+  collapsible widget controls, sliders, exact entry and draft resets.
+- A 90×10 renderer with a 5 FPS default, regional effects, animated sprites,
+  text, clocks, metric bars and history graphs.
+- Optional NVIDIA telemetry through NVML and Windows preset import.
+- Managed installation, updates and removal for CachyOS and Arch Linux.
 
 ### Changed
 

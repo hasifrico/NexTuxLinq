@@ -15,7 +15,7 @@ sudo pacman -S --needed bash coreutils git python python-pip sudo systemd
 Clone and install:
 
 ```console
-git clone https://github.com/anoraknophobia/NexTuxLinq.git
+git clone https://github.com/hasifrico/NexTuxLinq.git
 cd NexTuxLinq
 ./install.sh
 ```

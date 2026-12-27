@@ -90,7 +90,7 @@ Automated per-user installation is supported for Arch Linux, CachyOS, and
 other pacman-based Arch derivatives:
 
 ```console
-git clone https://github.com/anoraknophobia/NexTuxLinq.git
+git clone https://github.com/hasifrico/NexTuxLinq.git
 cd NexTuxLinq
 ./install.sh
 ```

@@ -100,7 +100,7 @@ build_release() {
         chmod 0755 "$stage/venv/bin/nextuxlinqctl" "$stage/venv/bin/nextuxlinqd" "$stage/venv/bin/python"
         cp "$UDEV_SOURCE" "$stage/venv/lib/python3.11/site-packages/nextuxlinq/installer_assets/70-nextuxlinq.rules"
         cp "$SOURCE_ROOT/systemd/nextuxlinqd.service" "$stage/venv/lib/python3.11/site-packages/nextuxlinq/installer_assets/nextuxlinqd.service"
-        version=0.1.0; checksum=test-wheel
+        version=1.0.0; checksum=test-wheel
     else
         local builder="$wheel_dir/builder"
         python3 -m venv "$builder"
