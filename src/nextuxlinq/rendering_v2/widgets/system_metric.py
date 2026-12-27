@@ -582,6 +582,35 @@ def layout_system_metric_text(
     )
 
 
+def _render_metric_background(
+    surface: RegionSurface,
+    settings: SystemMetricSettings,
+    context: RenderContext,
+) -> None:
+    """Paint a temperature/percentage bar behind the unchanged text layer.
+
+    Use canonical snapshot units (Celsius for temperature), even when text
+    is formatted in Fahrenheit. Preserve the region background outside the
+    fill, and do not apply foreground rainbow effects to background pixels.
+    """
+    if settings.background_bar == "off" or context.metrics_snapshot is None:
+        return
+    value = context.metrics_snapshot.value(settings.metric)
+    if value is None:
+        return
+    ratio = (value - settings.bar_minimum) / (settings.bar_maximum - settings.bar_minimum)
+    length = int(math.floor(min(1.0, max(0.0, ratio)) * surface.width + 0.5))
+    color = RgbColor.from_schema_color(settings.bar_color)
+    if settings.background_bar == "solid":
+        surface.fill_rect(0, 0, length, surface.height, color, effect_eligible=False)
+        return
+    for x in range(length):
+        # Fixed spatial gradient, not a gradient that stretches with value.
+        alpha = 0.05 + 0.95 * x / max(1, surface.width - 1)
+        shade = RgbColor(*(int(round(channel * alpha)) for channel in color.to_bytes()))
+        surface.fill_rect(x, 0, 1, surface.height, shade, effect_eligible=False)
+
+
 def render_system_metric(
     surface: RegionSurface,
     settings: SystemMetricSettings,
@@ -611,6 +640,7 @@ def render_system_metric(
             region_width=surface.width,
             region_height=surface.height,
         )
+        _render_metric_background(surface, settings, context)
         color = RgbColor.from_schema_color(settings.color)
         for placement in layout.placements:
             if placement.visible:

@@ -264,6 +264,10 @@ def test_canonical_defaults_serialize_exactly() -> None:
         "precision": 0,
         "unavailable_text": "--",
         "temperature_unit": "celsius",
+        "background_bar": "off",
+        "bar_color": "#3200FF",
+        "bar_minimum": 0.0,
+        "bar_maximum": 100.0,
     }
     assert registry.resolve(WidgetType.METRIC_BAR).default_settings.to_dict() == {
         "metric": "cpu_usage",

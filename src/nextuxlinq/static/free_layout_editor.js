@@ -386,7 +386,8 @@
       const expected = Object.keys(definition.default_settings).sort();
       // Phase 1 sprite exports lack the two optional movement settings.
       // Canonical server responses supply the defaults on import.
-      const optional = widget.type === "animated_sprite" ? ["motion", "pixels_per_second"] : [];
+      const optional = widget.type === "animated_sprite" ? ["motion", "pixels_per_second"]
+        : widget.type === "system_metric" ? ["background_bar", "bar_color", "bar_minimum", "bar_maximum"] : [];
       if (fingerprint(actual.filter(k => !optional.includes(k))) !== fingerprint(expected.filter(k => !optional.includes(k)))) return "settings";
     }
     const settings = widget.settings;
@@ -463,6 +464,14 @@
           && !temperatureUnitIds.has(settings.temperature_unit)) {
         return "temperature_unit";
       }
+      const style = Object.hasOwn(settings, "background_bar") ? settings.background_bar : "off";
+      if (!["off", "solid", "gradient"].includes(style)) return "background_bar";
+      if (style !== "off" && metadata.bar_metric_ids && !metadata.bar_metric_ids.includes(settings.metric)) return "background_bar";
+      if (Object.hasOwn(settings, "bar_color") && (typeof settings.bar_color !== "string" || !COLOR.test(settings.bar_color))) return "bar_color";
+      const min = Object.hasOwn(settings, "bar_minimum") ? settings.bar_minimum : 0;
+      const max = Object.hasOwn(settings, "bar_maximum") ? settings.bar_maximum : 100;
+      if (!Number.isFinite(min)) return "bar_minimum";
+      if (!Number.isFinite(max) || max <= min || !Number.isFinite(max - min)) return "bar_maximum";
       if (!fontValid()) return "font";
       if (!colorValid()) return "color";
       if (!verticalValid()) return "vertical_alignment";
@@ -2503,6 +2512,10 @@
             if (region.widget.type === "system_metric" && definition) {
               region.widget.settings.label = definition.default_label;
               region.widget.settings.precision = definition.default_precision;
+              if (!(state.metadata.bar_metric_ids || []).includes(control.value)) {
+                region.widget.settings.background_bar = "off";
+              }
+
             }
             if (region.widget.type === "metric_bar" && definition) {
               region.widget.settings.minimum = definition.default_minimum;

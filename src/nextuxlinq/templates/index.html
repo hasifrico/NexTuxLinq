@@ -415,6 +415,18 @@
                                aria-describedby="fl-validation-errors">
                       </span>
                     </label>
+                    <label>Background bar <select data-setting="background_bar">
+                      <option value="off">Off</option><option value="solid">Solid</option>
+                      <option value="gradient">Gradient</option>
+                    </select></label>
+                    <label>Bar minimum <input data-setting="bar_minimum" data-kind="number" type="number" step="0.1"></label>
+                    <label>Bar maximum <input data-setting="bar_maximum" data-kind="number" type="number" step="0.1"></label>
+                    <label>Bar color
+                      <span class="hex-color-control" data-color-control data-color-setting="bar_color">
+                        <input class="color-swatch" type="color" aria-label="Background bar color picker">
+                        <input class="color-hex" data-color-hex type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Background bar hexadecimal color" aria-describedby="fl-validation-errors">
+                      </span>
+                    </label>
                     <label class="font-field">Font
                       <select data-setting="font" data-font-select></select>
                       <small data-resolved-font>Resolved font: validating…</small>
@@ -436,6 +448,7 @@
                     </label>
                   </div>
                   <p class="field-help" data-temperature-example hidden></p>
+                  <p class="field-help">Background bars use Celsius or percent for their range. Set the text alignment to Start for a fixed left anchor.</p>
                   <p class="field-help">CPU usage may show unavailable text until a second sample is available.</p>
                 </fieldset>
 

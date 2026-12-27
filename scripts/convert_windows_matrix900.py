@@ -91,7 +91,7 @@ def bar(item, settings, border=False):
         border_enabled=border, border_color=settings['color'])
 
 
-def convert(xml_path: Path, unit_path: Path, *, fit=False, front_origin=False, motion="right", speed=5):
+def convert(xml_path: Path, unit_path: Path, *, fit=False, front_origin=False, motion="right", speed=5, background_bars=False):
     text = bounded_read(xml_path)
     if re.search(r'<!DOCTYPE|<!ENTITY', text, re.I):
         raise ValueError('XML declarations with DTDs or entities are not supported')
@@ -111,10 +111,13 @@ def convert(xml_path: Path, unit_path: Path, *, fit=False, front_origin=False, m
         if layout == '12' and signature == [('2','3','1'),('2','3','1'),('3','2','3')]:
             for row, item in enumerate(items[:2]):
                 name, settings = metric(item)
-                # Mode 3 is a combined background bar in Windows. Existing
-                # Linux widgets cannot overlap, so use a separate adjacent bar.
-                add(name+' Temperature', 0, row*5, 24, 5, 'system_metric', settings)
-                add(name+' Bar', 26, row*5, 34, 5, 'metric_bar', bar(item, settings))
+                if background_bars:
+                    settings.update(background_bar='gradient', bar_color=rgb(item.attrib['color2']),
+                                    bar_minimum=0, bar_maximum=100, horizontal_alignment='start')
+                    add(name+' Temperature', 0, row*5, 60, 5, 'system_metric', settings)
+                else:
+                    add(name+' Temperature', 0, row*5, 24, 5, 'system_metric', settings)
+                    add(name+' Bar', 26, row*5, 34, 5, 'metric_bar', bar(item, settings))
             add('Cats', 60, 0, 30, 10, 'animated_sprite', cat_settings(items[2], 30, frames, fit, motion, speed))
         elif layout == '1' and signature == [('3','2','5')]:
             add('Cats', 0, 0, 90, 10, 'animated_sprite', cat_settings(items[0], 90, frames, fit, motion, speed))
@@ -162,8 +165,9 @@ def main():
     parser.add_argument('--front-origin',action='store_true',help='Reverse region placement if Windows physical orientation differs')
     parser.add_argument('--cat-direction', choices=['left','right','stationary'], default='right')
     parser.add_argument('--cat-speed', type=int, choices=range(1,31), default=5, metavar='1-30')
+    parser.add_argument('--background-bars', action='store_true', help='Combine temperature text and a spatial gradient fill')
     args = parser.parse_args()
-    results = convert(args.xml,args.unit_js,fit=args.fit_cats,front_origin=args.front_origin,motion=args.cat_direction,speed=args.cat_speed)
+    results = convert(args.xml,args.unit_js,fit=args.fit_cats,front_origin=args.front_origin,motion=args.cat_direction,speed=args.cat_speed,background_bars=args.background_bars)
     if not results:
         parser.error('No supported profiles found')
     args.output.mkdir(parents=True,exist_ok=False)

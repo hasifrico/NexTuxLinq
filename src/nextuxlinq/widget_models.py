@@ -526,6 +526,10 @@ class SystemMetricSettings:
     precision: int = 0
     unavailable_text: str = "--"
     temperature_unit: TemperatureUnit = TemperatureUnit.CELSIUS
+    background_bar: str = "off"
+    bar_color: str = "#3200FF"
+    bar_minimum: float = 0.0
+    bar_maximum: float = 100.0
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "metric", _enum(MetricId, self.metric, "metric"))
@@ -569,6 +573,18 @@ class SystemMetricSettings:
             ),
         )
 
+        if self.background_bar not in ("off", "solid", "gradient"):
+            raise ValueError("background_bar must be off, solid or gradient.")
+        object.__setattr__(self, "bar_color", normalize_color(self.bar_color, "bar_color"))
+        minimum = _finite_number(self.bar_minimum, "bar_minimum")
+        maximum = _finite_number(self.bar_maximum, "bar_maximum")
+        if maximum <= minimum or not math.isfinite(maximum - minimum):
+            raise ValueError("bar_maximum must exceed bar_minimum by a finite range.")
+        if self.background_bar != "off" and self.metric not in BAR_METRICS:
+            raise ValueError("This metric does not support a background bar.")
+        object.__setattr__(self, "bar_minimum", minimum)
+        object.__setattr__(self, "bar_maximum", maximum)
+
     @classmethod
     def from_dict(cls, raw: object) -> SystemMetricSettings:
         values = _mapping(raw, "system_metric settings")
@@ -576,9 +592,10 @@ class SystemMetricSettings:
             "metric", "display_mode", "label", "color", "font",
             "horizontal_alignment", "vertical_alignment", "overflow",
             "precision", "unavailable_text", "temperature_unit",
+            "background_bar", "bar_color", "bar_minimum", "bar_maximum",
         }
         unknown = sorted(set(values) - allowed)
-        required = allowed - {"temperature_unit"}
+        required = allowed - {"temperature_unit", "background_bar", "bar_color", "bar_minimum", "bar_maximum"}
         missing = sorted(required - set(values))
         if unknown:
             raise ValueError(
@@ -594,6 +611,9 @@ class SystemMetricSettings:
         normalized["temperature_unit"] = values.get(
             "temperature_unit", TemperatureUnit.CELSIUS.value
         )
+        for key, default in (("background_bar", "off"), ("bar_color", "#3200FF"),
+                             ("bar_minimum", 0.0), ("bar_maximum", 100.0)):
+            normalized[key] = values.get(key, default)
         return cls(**normalized)  # type: ignore[arg-type]
 
     def to_dict(self) -> dict[str, object]:
@@ -609,6 +629,10 @@ class SystemMetricSettings:
             "precision": self.precision,
             "unavailable_text": self.unavailable_text,
             "temperature_unit": self.temperature_unit.value,
+            "background_bar": self.background_bar,
+            "bar_color": self.bar_color,
+            "bar_minimum": self.bar_minimum,
+            "bar_maximum": self.bar_maximum,
         }
 
 

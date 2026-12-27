@@ -917,3 +917,61 @@ def test_metric_bar_eligibility_matches_canonical_metric_definitions() -> None:
     ):
         with pytest.raises(ValueError, match="does not support"):
             MetricBarSettings(metric=metric)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("style", ["solid", "gradient"])
+def test_background_bar_is_value_dependent_and_does_not_overwrite_text(style):
+    from dataclasses import replace
+    settings = SystemMetricSettings(metric="cpu_temperature", label="C", font="3x5",
+        horizontal_alignment="start", color="#00FF64", background_bar=style,
+        bar_color="#C800FF")
+    base = RgbColor(1, 2, 3)
+    for value in (0, 42, 100, 110, None):
+        ctx = context(60, 5, snapshot(**({} if value is None else {"cpu_temperature": value})))
+        foreground = RegionSurface(60, 5, base)
+        actual = RegionSurface(60, 5, base)
+        render_system_metric(foreground, replace(settings, background_bar="off"), ctx)
+        render_system_metric(actual, settings, ctx)
+        length = 0 if value is None else min(60, max(0, int(value * 0.6 + 0.5)))
+        assert actual.foreground_mask() == foreground.foreground_mask()
+        for i, marked in enumerate(actual.foreground_mask()):
+            x = i % 60
+            pixel = actual.to_bytes()[i*3:i*3+3]
+            if marked or x >= length:
+                assert pixel == foreground.to_bytes()[i*3:i*3+3]
+            else:
+                alpha = 1 if style == "solid" else .05 + .95*x/59
+                assert pixel == bytes(round(c*alpha) for c in (200, 0, 255))
+
+
+def test_background_bar_uses_celsius_when_text_is_fahrenheit():
+    from dataclasses import replace
+    settings = SystemMetricSettings(metric="cpu_temperature", label="C", font="3x5",
+        background_bar="solid", bar_color="#123456", horizontal_alignment="start")
+    ctx = context(60, 5, snapshot(cpu_temperature=50))
+    for unit in ("celsius", "fahrenheit"):
+        actual = RegionSurface(60, 5)
+        render_system_metric(actual, replace(settings, temperature_unit=unit), ctx)
+        assert actual.to_bytes()[29*3:30*3] == bytes.fromhex("123456")
+        assert actual.to_bytes()[30*3:31*3] == bytes(3)
+
+
+@pytest.mark.parametrize("change", [
+    {"background_bar": "wave"}, {"background_bar": None},
+    {"bar_color": "purple"}, {"bar_minimum": True}, {"bar_maximum": float("inf")},
+    {"bar_maximum": 0}, {"bar_minimum": -1e308, "bar_maximum": 1e308},
+    {"metric": "uptime", "background_bar": "gradient"},
+])
+def test_background_bar_invalid_settings_rejected(change):
+    with pytest.raises((TypeError, ValueError)):
+        SystemMetricSettings(**change)
+
+
+def test_background_bar_legacy_and_roundtrip():
+    settings = SystemMetricSettings(metric="gpu_temperature", background_bar="gradient",
+        bar_color="#ff00c8", bar_minimum=20, bar_maximum=90)
+    assert SystemMetricSettings.from_dict(settings.to_dict()) == settings
+    old = settings.to_dict()
+    for key in ("background_bar", "bar_color", "bar_minimum", "bar_maximum"):
+        old.pop(key)
+    assert SystemMetricSettings.from_dict(old).background_bar == "off"

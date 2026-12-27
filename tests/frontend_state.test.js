@@ -85,6 +85,7 @@ const widgetMetadata = {
         color: "#FFFFFF", font: "auto", horizontal_alignment: "center",
         vertical_alignment: "center", overflow: "error", precision: 0,
         unavailable_text: "--", temperature_unit: "celsius",
+        background_bar: "off", bar_color: "#3200FF", bar_minimum: 0, bar_maximum: 100,
       },
       minimum_width: 1, minimum_height: 5,
     },
@@ -3302,4 +3303,20 @@ test("animated sprite validates bounded rectangular palette-indexed frames", () 
   for (const [field, value] of [["motion", "up"], ["pixels_per_second", 0], ["frame_ms", 199], ["palette", "red"], ["frame_data", "12/2"], ["frame_data", "3"], ["frame_data", "1|11"]]) {
     assert.equal(freeLayout.validateWidgetSettings({type: "animated_sprite", settings: {...settings, [field]: value}}, widgetMetadata), field);
   }
+});
+
+
+test("metric background bars accept legacy settings and reject invalid ranges", () => {
+  const settings = {...freeLayout.widgetDefaultMap(widgetMetadata).system_metric, metric: "cpu_temperature", background_bar: "gradient"};
+  const validate = (change) => freeLayout.validateWidgetSettings({type: "system_metric", settings: {...settings, ...change}}, widgetMetadata);
+  assert.equal(validate({}), null);
+  assert.equal(validate({background_bar: "wave"}), "background_bar");
+  assert.equal(validate({background_bar: null}), "background_bar");
+  assert.equal(validate({bar_color: "purple"}), "bar_color");
+  assert.equal(validate({bar_minimum: null}), "bar_minimum");
+  assert.equal(validate({bar_maximum: 0}), "bar_maximum");
+  assert.equal(validate({metric: "uptime"}), "background_bar");
+  const legacy = {...settings};
+  for (const key of ["background_bar", "bar_color", "bar_minimum", "bar_maximum"]) delete legacy[key];
+  assert.equal(freeLayout.validateWidgetSettings({type: "system_metric", settings: legacy}, widgetMetadata), null);
 });

@@ -370,7 +370,7 @@ def test_free_layout_colors_use_one_accessible_swatch_and_hex_structure() -> Non
         flags=re.DOTALL,
     )
 
-    assert len(controls) == 10
+    assert len(controls) == 11
     assert free_layout.count('type="color"') == len(controls)
     for control in controls:
         assert control.count('class="color-swatch"') == 1
@@ -383,6 +383,7 @@ def test_free_layout_colors_use_one_accessible_swatch_and_hex_structure() -> Non
         "fill_color",
         "empty_color",
         "border_color",
+        "bar_color",
     ):
         assert f'data-color-setting="{setting}"' in free_layout
     assert 'data-color-target="canvas_background"' in free_layout
