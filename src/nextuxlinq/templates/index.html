@@ -108,6 +108,7 @@
                     <option value="date">Date</option>
                     <option value="system_metric">System Metric</option>
                     <option value="metric_bar">Metric Bar</option>
+                    <option value="metric_graph">Metric History Graph</option>
                     <option value="built_in_icon">Built-in Icon</option>
                     <option value="animated_sprite">Animated Sprite</option>
                   </select>
@@ -511,6 +512,23 @@
                     </label>
                   </div>
                   <p class="field-help">Vertical start-to-end fills bottom to top. Values use nearest-pixel rounding.</p>
+                </fieldset>
+                <fieldset data-widget-panel="metric_graph" hidden>
+                  <legend>Metric History Graph</legend>
+                  <div class="inspector-grid">
+                    <label>Metric <select data-setting="metric" data-metric-select="bar"></select></label>
+                    <label>Minimum <input data-setting="minimum" data-kind="number" type="number" step="0.1"></label>
+                    <label>Maximum <input data-setting="maximum" data-kind="number" type="number" step="0.1"></label>
+                    <label>Seconds per column <input data-setting="seconds_per_column" data-kind="integer" type="number" min="1" max="10" step="1"></label>
+                    <label>Style <select data-setting="style"><option value="line">Line</option><option value="filled">Filled</option></select></label>
+                    <label>Graph color
+                      <span class="hex-color-control" data-color-control data-color-setting="color">
+                        <input class="color-swatch" type="color" aria-label="Metric Graph color picker">
+                        <input class="color-hex" data-color-hex type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" autocomplete="off" spellcheck="false" aria-label="Metric Graph hexadecimal color" aria-describedby="fl-validation-errors">
+                      </span>
+                    </label>
+                  </div>
+                  <p class="field-help">Newest samples on the right. Temperature uses Celsius; usage uses percent. History fills as samples arrive and is not saved to disk. Missing readings appear as gaps. Width × seconds per column sets the approximate history window.</p>
                 </fieldset>
                 <p id="fl-foreground-effect-note" class="field-help" hidden>
                   Foreground Rainbow overrides this color while the effect is active.

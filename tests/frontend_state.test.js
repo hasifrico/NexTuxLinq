@@ -112,6 +112,12 @@ const widgetMetadata = {
       default_settings: {frame_data: "12/21|21/12", palette: "#00FF96,#FF00C8", frame_ms: 500, motion: "stationary", pixels_per_second: 5},
       minimum_width: 1, minimum_height: 1,
     },
+    {
+      type: "metric_graph", label: "Metric History Graph",
+      default_settings: {metric: "cpu_temperature", minimum: 0, maximum: 100,
+        seconds_per_column: 1, style: "line", color: "#00FF64"},
+      minimum_width: 1, minimum_height: 1,
+    },
   ],
   metric_definitions: [
     {id: "cpu_usage", label: "CPU Usage", default_label: "CPU", group: "System",
@@ -2544,7 +2550,7 @@ test("content preview value-only action changes only the local draft", async () 
 test("widget selection uses exactly nine canonical defaults", () => {
   assert.deepEqual(freeLayout.WIDGET_TYPES, [
     "blank", "clock", "static_text", "scrolling_text", "date",
-    "system_metric", "metric_bar", "built_in_icon", "animated_sprite",
+    "system_metric", "metric_bar", "built_in_icon", "animated_sprite", "metric_graph",
   ]);
   const defaults = freeLayout.widgetDefaultMap(widgetMetadata);
   const source = freeRegion({
@@ -3319,4 +3325,12 @@ test("metric background bars accept legacy settings and reject invalid ranges", 
   const legacy = {...settings};
   for (const key of ["background_bar", "bar_color", "bar_minimum", "bar_maximum"]) delete legacy[key];
   assert.equal(freeLayout.validateWidgetSettings({type: "system_metric", settings: legacy}, widgetMetadata), null);
+});
+
+test("metric graph accepts bounded time scale and rejects invalid settings", () => {
+  const settings = {...freeLayout.widgetDefaultMap(widgetMetadata).metric_graph};
+  assert.equal(freeLayout.validateWidgetSettings({type: "metric_graph", settings}, widgetMetadata), null);
+  for (const [field, value] of [["metric", "uptime"], ["seconds_per_column", 0], ["seconds_per_column", 11], ["seconds_per_column", 1.5], ["maximum", 0], ["style", "curve"], ["color", "red"]]) {
+    assert.equal(freeLayout.validateWidgetSettings({type: "metric_graph", settings: {...settings, [field]: value}}, widgetMetadata), field);
+  }
 });

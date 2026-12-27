@@ -30,6 +30,7 @@ from nextuxlinq.widget_models import (
     FontChoice,
     HorizontalAlignment,
     MetricBarSettings,
+    MetricGraphSettings,
     MetricDisplayMode,
     ScrollDirection,
     ScrollingTextSettings,
@@ -347,6 +348,7 @@ def create_widget_registry() -> WidgetRegistry:
         render_metric_bar,
         render_system_metric,
     )
+    from nextuxlinq.rendering_v2.widgets.metric_graph import render_metric_graph
     from nextuxlinq.system_metrics import MetricId
 
     definitions = (
@@ -489,6 +491,18 @@ def create_widget_registry() -> WidgetRegistry:
             renderer=render_animated_sprite,
             update_policy_resolver=UpdatePolicyResolver.fixed(
                 AnimatedSpriteSettings, UpdatePolicy.CONTINUOUS
+            ),
+            minimum_width=1,
+            minimum_height=1,
+        ),
+        WidgetDefinition(
+            widget_type=WidgetType.METRIC_GRAPH,
+            display_label="Metric History Graph",
+            settings_model=MetricGraphSettings,
+            default_settings=MetricGraphSettings(),
+            renderer=render_metric_graph,
+            update_policy_resolver=UpdatePolicyResolver.fixed(
+                MetricGraphSettings, UpdatePolicy.SECOND_BOUNDARY
             ),
             minimum_width=1,
             minimum_height=1,

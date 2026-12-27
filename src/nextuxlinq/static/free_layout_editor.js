@@ -37,6 +37,7 @@
     "metric_bar",
     "built_in_icon",
     "animated_sprite",
+    "metric_graph",
   ]);
   const REGION_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
   const PROFILE_ID = /^[A-Za-z0-9_-]{1,32}$/;
@@ -479,6 +480,16 @@
       return OVERFLOW.has(settings.overflow) ? null : "overflow";
     }
 
+    if (widget.type === "metric_graph") {
+      if (!(metadata.bar_metric_ids || []).includes(settings.metric)) return "metric";
+      if (!Number.isFinite(settings.minimum)) return "minimum";
+      if (!Number.isFinite(settings.maximum) || settings.maximum <= settings.minimum
+          || !Number.isFinite(settings.maximum - settings.minimum)) return "maximum";
+      if (!Number.isInteger(settings.seconds_per_column) || settings.seconds_per_column < 1
+          || settings.seconds_per_column > 10) return "seconds_per_column";
+      if (!["line", "filled"].includes(settings.style)) return "style";
+      return colorValid() ? null : "color";
+    }
     if (widget.type === "metric_bar") {
       const metricIds = new Set(metadata.bar_metric_ids || []);
       if (!metricIds.has(settings.metric)) return "metric";
@@ -2517,7 +2528,7 @@
               }
 
             }
-            if (region.widget.type === "metric_bar" && definition) {
+            if (["metric_bar", "metric_graph"].includes(region.widget.type) && definition) {
               region.widget.settings.minimum = definition.default_minimum;
               region.widget.settings.maximum = definition.default_maximum;
             }

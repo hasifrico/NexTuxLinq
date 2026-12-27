@@ -194,7 +194,7 @@ def test_visual_editor_layout_has_safe_responsive_sizing() -> None:
     assert 'class="editor-workspace"' in page
     assert 'class="region-inspector"' in page
     assert 'class="geometry-grid"' in page
-    assert page.count('data-widget-panel="') == 9
+    assert page.count('data-widget-panel="') == 10
     assert ".editor-workspace {" in css
     workspace = css.split(".editor-workspace {", 1)[1].split("}", 1)[0]
     assert "grid-template-columns: minmax(0, 1fr);" in workspace
@@ -273,6 +273,7 @@ def test_visual_editor_exposes_only_canonical_widget_controls() -> None:
         "date",
         "system_metric",
         "metric_bar",
+        "metric_graph",
     ):
         assert inspector.count(
             f'data-widget-panel="{widget_type}"'
@@ -370,7 +371,7 @@ def test_free_layout_colors_use_one_accessible_swatch_and_hex_structure() -> Non
         flags=re.DOTALL,
     )
 
-    assert len(controls) == 11
+    assert len(controls) == 12
     assert free_layout.count('type="color"') == len(controls)
     for control in controls:
         assert control.count('class="color-swatch"') == 1

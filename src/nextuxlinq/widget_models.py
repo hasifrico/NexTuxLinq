@@ -104,6 +104,7 @@ class WidgetType(StrEnum):
     METRIC_BAR = "metric_bar"
     BUILT_IN_ICON = "built_in_icon"
     ANIMATED_SPRITE = "animated_sprite"
+    METRIC_GRAPH = "metric_graph"
 
 
 class BuiltInIconId(StrEnum):
@@ -795,6 +796,47 @@ class AnimatedSpriteSettings:
                 "motion": self.motion, "pixels_per_second": self.pixels_per_second}
 
 
+@dataclass(frozen=True, slots=True)
+class MetricGraphSettings:
+    """A time-based history graph, with fixed canonical metric units."""
+
+    metric: MetricId = MetricId.CPU_TEMPERATURE
+    minimum: float = 0.0
+    maximum: float = 100.0
+    seconds_per_column: int = 1
+    style: str = "line"
+    color: str = "#00FF64"
+
+    def __post_init__(self) -> None:
+        metric = _enum(MetricId, self.metric, "metric")
+        if metric not in BAR_METRICS:
+            raise ValueError("metric does not support a graph.")
+        object.__setattr__(self, "metric", metric)
+        minimum = _finite_number(self.minimum, "minimum")
+        maximum = _finite_number(self.maximum, "maximum")
+        if maximum <= minimum or not math.isfinite(maximum - minimum):
+            raise ValueError("maximum must be greater than minimum with finite range.")
+        object.__setattr__(self, "minimum", minimum)
+        object.__setattr__(self, "maximum", maximum)
+        interval = _strict_integer(self.seconds_per_column, "seconds_per_column")
+        if not 1 <= interval <= 10:
+            raise ValueError("seconds_per_column must be between 1 and 10.")
+        if not isinstance(self.style, str) or self.style not in {"line", "filled"}:
+            raise ValueError("style must be line or filled.")
+        object.__setattr__(self, "color", normalize_color(self.color, "color"))
+
+    @classmethod
+    def from_dict(cls, raw: object) -> MetricGraphSettings:
+        values = _mapping(raw, "metric_graph settings")
+        _fields(values, {"metric", "minimum", "maximum", "seconds_per_column", "style", "color"}, "metric_graph settings")
+        return cls(**values)  # type: ignore[arg-type]
+
+    def to_dict(self) -> dict[str, object]:
+        return {"metric": self.metric.value, "minimum": self.minimum,
+                "maximum": self.maximum, "seconds_per_column": self.seconds_per_column,
+                "style": self.style, "color": self.color}
+
+
 WidgetSettings: TypeAlias = (
     BlankSettings
     | ClockSettings
@@ -805,6 +847,7 @@ WidgetSettings: TypeAlias = (
     | MetricBarSettings
     | BuiltInIconSettings
     | AnimatedSpriteSettings
+    | MetricGraphSettings
 )
 
 CANONICAL_WIDGET_SETTINGS_MODELS: Mapping[
@@ -820,6 +863,7 @@ CANONICAL_WIDGET_SETTINGS_MODELS: Mapping[
         WidgetType.METRIC_BAR: MetricBarSettings,
         WidgetType.BUILT_IN_ICON: BuiltInIconSettings,
         WidgetType.ANIMATED_SPRITE: AnimatedSpriteSettings,
+        WidgetType.METRIC_GRAPH: MetricGraphSettings,
     }
 )
 """Immutable discriminator-to-settings-model mapping used by schema v2."""

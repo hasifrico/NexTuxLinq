@@ -72,6 +72,7 @@ from nextuxlinq.widget_models import (
     DateSettings,
     FontChoice,
     MetricBarSettings,
+    MetricGraphSettings,
     MetricDisplayMode,
     ScrollingTextSettings,
     StaticTextSettings,
@@ -304,6 +305,7 @@ def profile_requires_metrics(profile: ProfileConfigV2) -> bool:
         and region.widget.type in {
             WidgetType.SYSTEM_METRIC,
             WidgetType.METRIC_BAR,
+            WidgetType.METRIC_GRAPH,
         }
         for region in profile.regions
     )
@@ -1525,7 +1527,7 @@ class NexTuxLinqService:
         metrics_snapshot: SystemMetricsSnapshot | None = None
         output_is_example = False
         settings = region.widget.settings
-        if isinstance(settings, (SystemMetricSettings, MetricBarSettings)):
+        if isinstance(settings, (SystemMetricSettings, MetricBarSettings, MetricGraphSettings)):
             metrics_snapshot, output_is_example = self._preview_metrics(
                 settings.metric, wall_clock
             )
@@ -1643,7 +1645,7 @@ class NexTuxLinqService:
             )
         elif isinstance(settings, (StaticTextSettings, ScrollingTextSettings)):
             current_output = settings.content.upper() if settings.uppercase else settings.content
-        elif isinstance(settings, MetricBarSettings):
+        elif isinstance(settings, (MetricBarSettings, MetricGraphSettings)):
             assert metrics_snapshot is not None
             value = metrics_snapshot.value(settings.metric)
             current_output = None if value is None else f"{value:g}"

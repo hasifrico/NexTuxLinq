@@ -6,7 +6,8 @@ import math
 import os
 import re
 import threading
-from dataclasses import dataclass, field
+from collections import deque
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from enum import StrEnum
 from pathlib import Path
@@ -193,6 +194,11 @@ class SystemMetricsSnapshot:
     availability: Mapping[MetricId, MetricAvailability]
     source_status: str
     reasons: Mapping[MetricId, MetricReason | None] = field(default_factory=dict)
+
+    # Runtime-only history populated by the shared coordinator, never serialized.
+    history: tuple[tuple[int, Mapping[MetricId, float | None]], ...] = field(
+        default=(), repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         if (
@@ -1258,6 +1264,7 @@ class MetricsSnapshotCoordinator:
         "_sampled_at",
         "_snapshot",
         "_wall_clock",
+        "_history",
     )
 
     def __init__(
@@ -1286,6 +1293,7 @@ class MetricsSnapshotCoordinator:
         self._lock = threading.Lock()
         self._snapshot: SystemMetricsSnapshot | None = None
         self._sampled_at: float | None = None
+        self._history: deque[tuple[int, Mapping[MetricId, float | None]]] = deque(maxlen=900)
 
     @property
     def provider(self) -> MetricsProvider:
@@ -1309,6 +1317,19 @@ class MetricsSnapshotCoordinator:
             ):
                 return cached
             snapshot = self._sample_without_escaping_failures(now)
+            # Keep the latest real sample in each monotonic one-second bucket.
+            # Missing seconds are not invented; all graph widgets share this
+            # same immutable history, including during previews.
+            second = max(0, int(now))
+            if self._history and second < self._history[-1][0]:
+                self._history.clear()
+            point = (second, MappingProxyType({metric: snapshot.value(metric) for metric in BAR_METRICS}))
+            if self._history and self._history[-1][0] == second:
+                self._history.pop()
+            while self._history and self._history[0][0] <= second - 900:
+                self._history.popleft()
+            self._history.append(point)
+            snapshot = replace(snapshot, history=tuple(self._history))
             self._snapshot = snapshot
             self._sampled_at = now
             return snapshot
@@ -1323,6 +1344,7 @@ class MetricsSnapshotCoordinator:
         with self._lock:
             self._snapshot = None
             self._sampled_at = None
+            self._history.clear()
 
     def replace_provider(self, provider: MetricsProvider) -> None:
         """Adopt a different provider and drop the snapshot it did not produce."""
@@ -1330,6 +1352,7 @@ class MetricsSnapshotCoordinator:
             self._provider = provider
             self._snapshot = None
             self._sampled_at = None
+            self._history.clear()
 
     def _safe_monotonic(self) -> float:
         try:

@@ -368,9 +368,10 @@ def test_free_layout_metadata_exposes_canonical_widget_defaults(
         "metric_bar",
         "built_in_icon",
         "animated_sprite",
+        "metric_graph",
     ]
     assert definitions[0]["default_settings"] == {}
-    assert definitions[-2]["default_settings"] == {
+    assert definitions[-3]["default_settings"] == {
         "icon": "cachyos",
         "horizontal_alignment": "center",
         "vertical_alignment": "center",
@@ -615,7 +616,7 @@ def test_metric_diagnostics_response_is_sanitized_and_read_only(api_client) -> N
     # The coordinator owns the shared snapshot, so seed it through the only
     # entry point that may advance provider state.
     service._metrics_provider = SeededProvider()
-    assert service._metrics.sample_if_due() is seeded
+    assert service._metrics.sample_if_due() == seeded
 
     response = client.get("/api/v1/free-layout/metrics")
 

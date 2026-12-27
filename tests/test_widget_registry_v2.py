@@ -40,6 +40,7 @@ from nextuxlinq.widget_models import (
     ClockSettings,
     DateSettings,
     MetricBarSettings,
+    MetricGraphSettings,
     ScrollingTextSettings,
     StaticTextSettings,
     SystemMetricSettings,
@@ -112,6 +113,7 @@ def canonical_defaults() -> dict[WidgetType, object]:
         WidgetType.METRIC_BAR: MetricBarSettings(),
         WidgetType.BUILT_IN_ICON: BuiltInIconSettings(),
         WidgetType.ANIMATED_SPRITE: AnimatedSpriteSettings(),
+        WidgetType.METRIC_GRAPH: MetricGraphSettings(),
     }
 
 
@@ -162,16 +164,16 @@ def blank_definition(**changes: object) -> WidgetDefinition:
     return WidgetDefinition(**values)  # type: ignore[arg-type]
 
 
-def test_registry_contains_nine_canonical_definitions_in_stable_order() -> None:
+def test_registry_contains_ten_canonical_definitions_in_stable_order() -> None:
     registry = create_widget_registry()
 
     assert tuple(
         definition.widget_type for definition in registry.definitions
     ) == tuple(WidgetType)
-    assert len(registry.definitions) == 9
+    assert len(registry.definitions) == 10
     assert len(
         {definition.widget_type for definition in registry.definitions}
-    ) == 9
+    ) == 10
     for definition in registry.definitions:
         assert definition.settings_model is (
             CANONICAL_WIDGET_SETTINGS_MODELS[definition.widget_type]
@@ -307,6 +309,7 @@ def test_minimum_geometry_is_editor_guidance_only() -> None:
         WidgetType.METRIC_BAR: (1, 1),
         WidgetType.BUILT_IN_ICON: (15, 10),
         WidgetType.ANIMATED_SPRITE: (1, 1),
+        WidgetType.METRIC_GRAPH: (1, 1),
     }
 
 
